@@ -1091,7 +1091,7 @@ export default function MatchingDragdropTask({
 
       const nextSolved = Object.values(nextResult).every(Boolean);
 
-      setCheckResult(nextResult);
+      setCheckResult(nextSolved ? nextResult : {});
       setAttemptsUsed((current) => Math.min(current + 1, data.attemptsAllowed));
       setFeedback(nextSolved ? 'You got it!' : 'A mistake has been made! Try again.');
       // Wait for the backend to confirm the grading before marking completion.
@@ -1129,7 +1129,7 @@ export default function MatchingDragdropTask({
     const nextResult = getSolvedState(checkTargets, assignments);
     const nextSolved = isAllCorrect(checkTargets, assignments);
 
-    setCheckResult(nextResult);
+    setCheckResult(nextSolved ? nextResult : {});
     setAttemptsUsed((current) => Math.min(current + 1, data.attemptsAllowed));
     setFeedback(nextSolved ? 'You got it!' : 'A mistake has been made! Try again.');
     // Wait for the backend to confirm the grading before marking completion.

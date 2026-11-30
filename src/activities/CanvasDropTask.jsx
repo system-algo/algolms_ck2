@@ -554,8 +554,7 @@ export default function CanvasDropTask({
 
               {zones.map((zone) => {
                 const filled = Boolean(placements[zone.id]);
-                const isRight = isSolved || (hasError && filled && placements[zone.id] === zone.answer);
-                const isWrong = hasError && filled && placements[zone.id] !== zone.answer;
+                const isRight = isSolved;
                 return (
                   <div
                     key={zone.id}
@@ -564,7 +563,6 @@ export default function CanvasDropTask({
                       filled ? 'is-filled' : '',
                       hoverZoneId === zone.id ? 'is-hover' : '',
                       isRight ? 'is-right' : '',
-                      isWrong ? 'is-wrong' : '',
                     ]
                       .filter(Boolean)
                       .join(' ')}

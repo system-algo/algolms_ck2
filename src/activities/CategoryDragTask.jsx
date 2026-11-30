@@ -377,8 +377,7 @@ export default function CategoryDragTask({
             <div className="category-drag-categories" style={{ '--cat-count': categories.length }}>
               {categories.map((cat) => {
                 const ids = assignments[cat.id] || [];
-                const ok = isSolved || (hasError && ids.length > 0 && sameSet(ids, cat.answer));
-                const bad = hasError && ids.length > 0 && !sameSet(ids, cat.answer);
+                const ok = isSolved;
                 return (
                   <section key={cat.id} className="category-drag-column">
                     <header className="category-drag-column-head">
@@ -394,7 +393,6 @@ export default function CategoryDragTask({
                         ids.length > 0 ? 'has-item' : '',
                         hoverTarget === cat.id ? 'is-hover' : '',
                         ok ? 'is-right' : '',
-                        bad ? 'is-wrong' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}

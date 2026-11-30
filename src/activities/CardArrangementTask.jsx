@@ -223,12 +223,11 @@ export default function CardArrangementTask({
             <div className="card-arrangement-slots">
               {Array.from({ length: slots }).map((_, index) => {
                 const card = cardById.get(placed[index]);
-                const wrong = hasError && card && placed.length >= answer.length && card.id !== answer[index];
                 return (
                   <button
                     key={index}
                     type="button"
-                    className={['card-arrangement-slot', card ? 'is-filled' : '', wrong ? 'is-wrong' : '', isSolved ? 'is-right' : '']
+                    className={['card-arrangement-slot', card ? 'is-filled' : '', isSolved ? 'is-right' : '']
                       .filter(Boolean)
                       .join(' ')}
                     onClick={() => card && removeCard(card.id)}

@@ -434,12 +434,15 @@ export default function WindowFillBlankTask({
   function applyBackendResult(payload) {
     const result = payload?.result || payload?.attempt?.result || {};
     const details = result.details || {};
+    const allCorrect = result.isCorrect === true || payload?.attempt?.isCorrect === true;
 
-    if (details.blankResults && typeof details.blankResults === 'object') {
+    if (allCorrect && details.blankResults && typeof details.blankResults === 'object') {
       setResults(details.blankResults);
+    } else {
+      setResults({});
     }
 
-    if (result.isCorrect === true || payload?.attempt?.isCorrect === true) {
+    if (allCorrect) {
       setStatus('Correct!');
       triggerSuccess();
       return;

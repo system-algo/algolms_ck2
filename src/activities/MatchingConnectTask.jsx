@@ -693,8 +693,6 @@ export default function MatchingConnectTask({
               if (!layout) return null;
 
               const color = getConnectionColor(data.leftItems, leftId);
-              const wrong =
-                checked && result === 'wrong' && wrongLeftIds.includes(leftId);
 
               return (
                 <line
@@ -703,8 +701,8 @@ export default function MatchingConnectTask({
                   y1={layout.y1}
                   x2={layout.x2}
                   y2={layout.y2}
-                  className={wrong ? 'matching-connect-line is-wrong' : 'matching-connect-line'}
-                  stroke={wrong ? '#ef4444' : color}
+                  className="matching-connect-line"
+                  stroke={color}
                 />
               );
             })}
@@ -740,9 +738,6 @@ export default function MatchingConnectTask({
             const leftConnected = Boolean(connectedRightId);
             const rightConnected = Boolean(connectedLeftId);
 
-            const leftWrong =
-              checked && result === 'wrong' && wrongLeftIds.includes(leftId);
-
             return (
               <div className="matching-connect-row" key={`row-${index}`}>
                 <div className="matching-connect-left-cell">
@@ -755,7 +750,6 @@ export default function MatchingConnectTask({
                         leftItem.image?.src ? 'has-image' : '',
                         leftActive ? 'is-active' : '',
                         leftConnected ? 'is-connected' : '',
-                        leftWrong ? 'is-wrong' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -775,7 +769,6 @@ export default function MatchingConnectTask({
                         'matching-connect-left-dot',
                         leftActive ? 'is-active' : '',
                         leftConnected ? 'is-connected' : '',
-                        leftWrong ? 'is-wrong' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
