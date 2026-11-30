@@ -6,6 +6,7 @@ import {
   saveLocalTaskState,
   resolveActivityMapUrl,
   cleanActivityTitle,
+  isBoilerplateTitle,
 } from '../lib/taskExtractors.js';
 import './SceneClassificationTask.css';
 
@@ -432,13 +433,18 @@ export default function SceneClassificationTask({
       <article className="scene-classification-task">
         {/* Header */}
         <header className="scene-classification-header">
-          <div className="scene-classification-title-row">
-            <h1 className={`scene-classification-title ${isSolved ? 'is-solved' : ''}`}>
-              
-              {title}
-            </h1>
-          </div>
-          <p className="scene-classification-instruction">{prompt}</p>
+          {(!prompt || !isBoilerplateTitle(title)) && (
+            <div className="scene-classification-title-row">
+              <h1 className={`scene-classification-title ${isSolved ? 'is-solved' : ''}`}>
+                {title}
+              </h1>
+            </div>
+          )}
+          {prompt && (
+            <p className={(!prompt || !isBoilerplateTitle(title)) ? 'scene-classification-instruction' : `scene-classification-title ${isSolved ? 'is-solved' : ''}`}>
+              {prompt}
+            </p>
+          )}
         </header>
 
         {/* Top Sprite Pool */}

@@ -3,6 +3,7 @@ import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
 import {
   loadLocalTaskState,
   saveLocalTaskState,
+  isBoilerplateHelper,
 } from '../lib/taskExtractors.js';
 import './ToolLabelDragdropTask.css';
 
@@ -25,12 +26,15 @@ function getConfig(task) {
     task?.renderer?.tool_label_dragdrop ||
     {};
 
+  const title =
+    normalizeText(config.title) ||
+    normalizeText(task?.title) ||
+    'Fill in the blanks with the correct names of the instruments.';
+  const rawHelper = normalizeText(config.helperText || config.helper_text || '');
+
   return {
-    title:
-      normalizeText(config.title) ||
-      normalizeText(task?.title) ||
-      'Fill in the blanks with the correct names of the instruments.',
-    helperText: normalizeText(config.helperText || config.helper_text || ''),
+    title,
+    helperText: isBoilerplateHelper(rawHelper, title) ? '' : rawHelper,
     attempt: normalizeText(config.attempt || task?.attempt || ''),
     items: Array.isArray(config.items)
       ? config.items

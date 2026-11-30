@@ -8,6 +8,7 @@ import {
   saveLocalTaskState,
   resolveActivityMapUrl,
   cleanActivityTitle,
+  isBoilerplateTitle,
 } from '../lib/taskExtractors.js';
 
 function getBackendBaseUrl() {
@@ -654,13 +655,23 @@ export default function SequenceOrderTask({
       {isImageSequence ? (
         <article className="sequence-image-task">
           <header className="sequence-image-header">
-            <h1 className={`sequence-image-title ${isSolved ? 'is-solved' : ''}`}>
-              
-              {cleanActivityTitle(config.title, 'My correct solution')}
-            </h1>
-            <p className="sequence-image-instruction">
-              {config.instruction || 'Put it in order'}
-            </p>
+            {(() => {
+              const rawTitle = cleanActivityTitle(config.title, '');
+              const instruction = config.instruction || 'Put it in order';
+              const showTitle = rawTitle && !(instruction && isBoilerplateTitle(rawTitle));
+              return (
+                <>
+                  {showTitle ? (
+                    <h1 className={`sequence-image-title ${isSolved ? 'is-solved' : ''}`}>
+                      {rawTitle}
+                    </h1>
+                  ) : null}
+                  <p className={showTitle ? 'sequence-image-instruction' : `sequence-image-title ${isSolved ? 'is-solved' : ''}`}>
+                    {instruction}
+                  </p>
+                </>
+              );
+            })()}
           </header>
 
           {/* Top Pool: Initial Cards */}

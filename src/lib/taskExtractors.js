@@ -131,6 +131,20 @@ export function cleanActivityTitle(title, fallback = '') {
   return cleaned || fallback;
 }
 
+export function isBoilerplateTitle(text) {
+  const cleaned = cleanActivityTitle(text, '');
+  if (!cleaned) return true;
+  return /^(?:my\s+correct\s+solution|my\s+solution|correct\s+solution|your\s+solution)$/i.test(cleaned);
+}
+
+export function isBoilerplateHelper(text, title = '') {
+  const normalized = normalizeText(text);
+  if (!normalized) return true;
+  const titleNorm = normalizeText(title).toLowerCase();
+  if (titleNorm && normalized.toLowerCase() === titleNorm) return true;
+  return /^(?:connect|match|drag\s+and\s+drop|drag\s*&\s*drop|select|choose)$/i.test(normalized);
+}
+
 export function uniqueTexts(values = []) {
   const seen = new Set();
   const result = [];

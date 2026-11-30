@@ -8,6 +8,7 @@ import {
   saveLocalTaskState,
   resolveActivityMapUrl,
   cleanActivityTitle,
+  isBoilerplateTitle,
 } from '../lib/taskExtractors.js';
 
 const API_BASE_URL = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
@@ -797,8 +798,9 @@ export default function McqCheckboxTask({
     data.layout === 'image-grid' &&
     data.options.some((option) => option.imageSrc);
 
-  const displayTitle = cleanActivityTitle(data.prompt ? data.title : (task?.title || data.title), 'My correct solution');
+  const rawTitle = cleanActivityTitle(data.prompt ? data.title : (task?.title || data.title), '');
   const displayPrompt = data.prompt || (task?.title && task.title !== data.title ? data.title : '');
+  const displayTitle = displayPrompt && isBoilerplateTitle(rawTitle) ? '' : (rawTitle || (!displayPrompt ? 'My correct solution' : ''));
 
   return (
     <LmsActivityFrame
@@ -815,19 +817,28 @@ export default function McqCheckboxTask({
     >
       <article className="functional-card mcq-card">
         <div className="mcq-header">
-          <div className="mcq-top-row">
-            <h1 className="mcq-section-title">
-              
-              <span>{displayTitle || 'My correct solution'}</span>
-            </h1>
-            <span className="mcq-collapse-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="18 15 12 9 6 15" />
-              </svg>
-            </span>
-          </div>
+          {displayTitle ? (
+            <div className="mcq-top-row">
+              <h1 className="mcq-section-title">
+                <span>{displayTitle}</span>
+              </h1>
+              <span className="mcq-collapse-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="18 15 12 9 6 15" />
+                </svg>
+              </span>
+            </div>
+          ) : null}
 
-          {displayPrompt && <p className="mcq-instruction-prompt">{displayPrompt}</p>}
+          {displayPrompt && (
+            displayTitle ? (
+              <p className="mcq-instruction-prompt">{displayPrompt}</p>
+            ) : (
+              <h1 className="mcq-section-title">
+                <span>{displayPrompt}</span>
+              </h1>
+            )
+          )}
         </div>
 
         {data.images.length > 0 && (

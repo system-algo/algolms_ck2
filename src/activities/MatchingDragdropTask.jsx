@@ -9,6 +9,7 @@ import {
   saveLocalTaskState,
   resolveActivityMapUrl,
   cleanActivityTitle,
+  isBoilerplateHelper,
 } from '../lib/taskExtractors.js';
 
 const API_BASE_URL = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
@@ -549,10 +550,13 @@ function buildDataFromConfig(config, fallbackData, task, pageInstance) {
       ])
     : configuredImages;
 
+  const title = cleanActivityTitle(safeConfig.title || fallbackData?.title || task?.title || '', '');
+  const rawHelper = normalizeText(safeConfig.helperText || safeConfig.subtitle || '');
+
   return {
-    title: cleanActivityTitle(safeConfig.title || fallbackData?.title || task?.title || '', ''),
+    title,
     prompt: normalizeText(safeConfig.prompt || fallbackData?.prompt || task?.prompt || 'Match the items.'),
-    helperText: normalizeText(safeConfig.helperText || safeConfig.subtitle || ''),
+    helperText: isBoilerplateHelper(rawHelper, title) ? '' : rawHelper,
     attemptLabel: normalizeText(safeConfig.attempt || ''),
     attemptsAllowed: Infinity,
     items,

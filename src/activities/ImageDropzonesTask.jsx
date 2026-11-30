@@ -6,6 +6,8 @@ import {
   saveLocalTaskState,
   resolveActivityMapUrl,
   cleanActivityTitle,
+  isBoilerplateTitle,
+  isBoilerplateHelper,
 } from '../lib/taskExtractors.js';
 import './ImageDropzonesTask.css';
 
@@ -657,13 +659,18 @@ export default function ImageDropzonesTask({
         <article className="image-assembly-task">
           {/* Header */}
           <header className="image-assembly-header">
-            <div className="image-assembly-title-row">
-              <h1 className={`image-assembly-title ${isSolved ? 'is-solved' : ''}`}>
-                
-                {data.title}
-              </h1>
-            </div>
-            <p className="image-assembly-instruction">{data.prompt}</p>
+            {(!data.prompt || !isBoilerplateTitle(data.title)) && (
+              <div className="image-assembly-title-row">
+                <h1 className={`image-assembly-title ${isSolved ? 'is-solved' : ''}`}>
+                  {data.title}
+                </h1>
+              </div>
+            )}
+            {data.prompt && (
+              <p className={(!data.prompt || !isBoilerplateTitle(data.title)) ? 'image-assembly-instruction' : `image-assembly-title ${isSolved ? 'is-solved' : ''}`}>
+                {data.prompt}
+              </p>
+            )}
           </header>
 
           {/* Sample Target Image */}
@@ -796,7 +803,9 @@ export default function ImageDropzonesTask({
         <article className={`image-dropzones-task ${data.variant ? `is-${data.variant}` : ''}`}>
           <section className="image-dropzones-card">
             <h1 className="image-dropzones-title">{data.prompt}</h1>
-            {data.helperText && <p className="image-dropzones-helper">{data.helperText}</p>}
+            {data.helperText && !isBoilerplateHelper(data.helperText, data.title) && (
+              <p className="image-dropzones-helper">{data.helperText}</p>
+            )}
 
             <div className="image-dropzones-layout">
               <aside className="image-dropzones-sidebar">
