@@ -3772,7 +3772,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   align-self: center;
-  min-height: 28px;
+  min-height: 0;
   margin: 0;
   line-height: 1.25;
 }
@@ -4098,7 +4098,7 @@
 }
 
 .lms-topbar__lesson-title {
-  min-height: 28px !important;
+  min-height: 0 !important;
   height: auto !important;
   max-height: 46px !important;
   margin: 0 !important;
