@@ -429,7 +429,16 @@ export default function TeacherDashboard({
       map.get(modKey).rawLessons.push(item);
     });
 
-    return Array.from(map.values()).sort((a, b) => a.modNum - b.modNum);
+    return Array.from(map.values())
+      .sort((a, b) => a.modNum - b.modNum)
+      .map((mod, index) => {
+        const displayModNum = mod.isGraduation ? 99 : index + 1;
+        return {
+          ...mod,
+          displayModNum,
+          code: mod.isGraduation ? 'GR' : `M${displayModNum}`,
+        };
+      });
   }, [selectedCourseData, selectedCourseId]);
 
   const initialLessonSyncRef = useRef(false);
@@ -683,7 +692,7 @@ export default function TeacherDashboard({
 
   const activeModuleTitle = activeModule?.title || 'Select a module';
   const activeModuleCode = activeModule?.code
-    ? (activeModule.isGraduation ? 'Graduation' : `Module ${activeModule.modNum}`)
+    ? (activeModule.isGraduation ? 'Graduation' : `Module ${activeModule.displayModNum ?? activeModule.modNum}`)
     : 'Module 1';
 
   const classProgressRows = activeLesson
@@ -826,7 +835,9 @@ export default function TeacherDashboard({
     }
 
     const match = (selectedModuleData?.title || '').match(/^(M\d+)/i);
-    const modDisplay = match ? `Module ${match[1].replace(/M/i, '')}` : (selectedModuleData?.title || selectedModuleId);
+    const modDisplay = activeModule
+      ? (activeModule.isGraduation ? 'Graduation' : `Module ${activeModule.displayModNum ?? activeModule.modNum}`)
+      : (match ? `Module ${match[1].replace(/M/i, '')}` : (selectedModuleData?.title || selectedModuleId));
     const lessonDisplay = activeLesson?.title || `Lesson ${activeLesson?.num}`;
     const confirmed = window.confirm(
       `Reset progress for ${modDisplay}, Lesson ${lessonDisplay}, Page ${resetTargetPageNumber}?`

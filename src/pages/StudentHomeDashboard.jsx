@@ -491,13 +491,14 @@ export default function StudentHomeDashboard({
           0
         );
         const isLocked = lessons.length ? lessons[0].isLocked : true;
+        const displayModuleNo = moduleNo === 99 ? 99 : moduleIndex + 1;
 
         return {
           id: moduleNo === 99 ? 'CK_Graduation' : `CK_M${moduleNo}`,
           moduleNo,
-          number: moduleNo === 99 ? 99 : moduleNo,
+          number: displayModuleNo,
           title: moduleDisplayTitle(moduleNo),
-          displayLabel: moduleNo === 99 ? 'Graduation' : `Module ${moduleNo}`,
+          displayLabel: moduleNo === 99 ? 'Graduation' : `Module ${displayModuleNo}`,
           lessons,
           isLocked,
           isUnlocked: !isLocked,
