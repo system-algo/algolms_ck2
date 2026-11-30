@@ -43,7 +43,7 @@ test('scene UI awaits backend save and grading before completion', () => {
   assert.ok(s.includes('saved?.result?.isCorrect !== true'));
   assert.ok(section.indexOf('await submitAttemptToBackend(assignments);')>=0);
   assert.ok(section.indexOf('triggerSuccess(assignments);')>section.indexOf('await submitAttemptToBackend(assignments);'));
-  assert.ok(s.includes('Boolean(isTaskDone || serverConfirmed)'));
+  assert.ok(s.includes('Boolean((isTaskDone && !isResetByUser) || serverConfirmed)'));
   assert.ok(!s.includes('sessionId: getSessionId()'));
 });
 

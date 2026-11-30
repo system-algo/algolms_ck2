@@ -327,10 +327,17 @@ export default function SequenceOrderTask({
   const [results, setResults] = useState({});
   const [checking, setChecking] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [isResetByUser, setIsResetByUser] = useState(false);
+
+  const isSolved = Boolean((isTaskDone && !isResetByUser) || (status === 'Correct!' && !hasError));
+
+  useEffect(() => {
+    setIsResetByUser(false);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!initialItems.length) return;
-    if (isTaskDone) {
+    if (isTaskDone && !isResetByUser) {
       setImageSlots(correctOrderIds.map((id) => initialItems.find((it) => it.id === id) || null));
       return;
     }
@@ -341,7 +348,7 @@ export default function SequenceOrderTask({
     } else {
       setImageSlots((prev) => (prev.length === initialItems.length ? prev : Array(initialItems.length).fill(null)));
     }
-  }, [isTaskDone, storageKey, initialItems, correctOrderIds]);
+  }, [isTaskDone, isResetByUser, storageKey, initialItems, correctOrderIds]);
 
   useEffect(() => {
     if (isImageSequence && imageSlots.length > 0) {
@@ -465,6 +472,7 @@ export default function SequenceOrderTask({
     setHasError(false);
     try {
       await submitAttemptToBackend(submittedOrder);
+      setIsResetByUser(false);
       setStatus('Correct!');
       setHasError(false);
       triggerSuccess(submittedOrder);
@@ -479,7 +487,7 @@ export default function SequenceOrderTask({
 
   // --- Image Sequence Handlers ---
   function handlePlaceFromPool(item) {
-    if (isTaskDone) return;
+    if (isSolved || checking) return;
     setStatus('');
     setHasError(false);
 
@@ -493,7 +501,7 @@ export default function SequenceOrderTask({
   }
 
   function handleRemoveFromSlot(index) {
-    if (isTaskDone) return;
+    if (isSolved || checking) return;
     setStatus('');
     setHasError(false);
 
@@ -505,7 +513,7 @@ export default function SequenceOrderTask({
   }
 
   function handleImageDragStart(event, item, source, fromIndex = null) {
-    if (isTaskDone) return;
+    if (isSolved || checking) return;
     const payload = { item, source, fromIndex };
     setDragData(payload);
     event.dataTransfer.setData('text/plain', JSON.stringify(payload));
@@ -515,7 +523,7 @@ export default function SequenceOrderTask({
   function handleImageDropOnSlot(event, targetIndex) {
     event.preventDefault();
     setHoveredSlotIndex(null);
-    if (isTaskDone) return;
+    if (isSolved || checking) return;
 
     let payload = dragData;
     if (!payload) {
@@ -578,6 +586,8 @@ export default function SequenceOrderTask({
   }
 
   function resetImageSequence() {
+    if (checking) return;
+    setIsResetByUser(true);
     setImageSlots(Array(initialItems.length).fill(null));
     setStatus('');
     setHasError(false);
@@ -620,13 +630,13 @@ export default function SequenceOrderTask({
   }
 
   function resetTextSequence() {
+    if (checking) return;
+    setIsResetByUser(true);
     setTextItems(initialItems);
     setStatus('');
+    setHasError(false);
     setResults({});
   }
-
-  // Correct placement alone is not proof that Supabase persisted the answer.
-  const isSolved = Boolean(isTaskDone || (status === 'Correct!' && !hasError));
 
   return (
     <LmsActivityFrame
@@ -661,9 +671,9 @@ export default function SequenceOrderTask({
                 <div
                   key={`pool-${item.id}`}
                   className={`sequence-image-card ${isPlaced ? 'is-placed' : 'is-available'}`}
-                  draggable={!isPlaced && !isTaskDone}
+                  draggable={!isPlaced && !isSolved}
                   onDragStart={(e) => handleImageDragStart(e, item, 'pool')}
-                  onClick={() => !isPlaced && !isTaskDone && handlePlaceFromPool(item)}
+                  onClick={() => !isPlaced && !isSolved && handlePlaceFromPool(item)}
                   title={isPlaced ? 'Already placed in sequence' : 'Click or drag to place'}
                 >
                   <img src={item.image} alt={item.alt || ''} draggable={false} />
@@ -695,7 +705,7 @@ export default function SequenceOrderTask({
                     {slotItem ? (
                       <div
                         className="sequence-image-slot-item"
-                        draggable={!isTaskDone}
+                        draggable={!isSolved}
                         onDragStart={(e) => handleImageDragStart(e, slotItem, 'slot', index)}
                       >
                         <img src={slotItem.image} alt={slotItem.alt || ''} draggable={false} />

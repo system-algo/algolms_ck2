@@ -356,6 +356,14 @@ export default function ImageDropzonesTask({
   const [status, setStatus] = useState('');
   const [hasError, setHasError] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [isResetByUser, setIsResetByUser] = useState(false);
+
+  // Matching every dropzone locally is not proof the attempt is saved.
+  const isSolved = Boolean((isTaskDone && !isResetByUser) || (status === 'Correct!' && !hasError));
+
+  useEffect(() => {
+    setIsResetByUser(false);
+  }, [storageKey]);
 
   // Placements state
   const [placements, setPlacements] = useState(() => {
@@ -374,7 +382,7 @@ export default function ImageDropzonesTask({
   useEffect(() => {
     if (!data.dropzones.length) return;
 
-    if (isTaskDone) {
+    if (isTaskDone && !isResetByUser) {
       const full = {};
       data.dropzones.forEach((zone) => {
         full[zone.id] = zone.accepts[0] || '';
@@ -393,7 +401,7 @@ export default function ImageDropzonesTask({
         return hasAny ? prev : getInitialPlacements(data.dropzones);
       });
     }
-  }, [isTaskDone, storageKey, data.dropzones, data.draggables]);
+  }, [isTaskDone, isResetByUser, storageKey, data.dropzones, data.draggables]);
 
   useEffect(() => {
     if (Object.keys(placements).length > 0) {
@@ -485,10 +493,12 @@ export default function ImageDropzonesTask({
 
   function resetTask() {
     if (checking) return;
+    setIsResetByUser(true);
     setPlacements(getInitialPlacements(data.dropzones));
     setSelectedItemId('');
     setStatus('');
     setHasError(false);
+    localStorage.removeItem(storageKey);
   }
 
   async function submitAttemptToBackend(currentPlacements) {
@@ -617,6 +627,7 @@ export default function ImageDropzonesTask({
     try {
       // Only the backend result confirms that the answer was persisted and graded.
       await submitAttemptToBackend(placements);
+      setIsResetByUser(false);
       setStatus('Correct!');
       triggerSuccess(placements);
     } catch (error) {
@@ -627,9 +638,6 @@ export default function ImageDropzonesTask({
       setChecking(false);
     }
   }
-
-  // Matching every dropzone locally is not proof the attempt is saved.
-  const isSolved = Boolean(isTaskDone || (status === 'Correct!' && !hasError));
 
   return (
     <LmsActivityFrame

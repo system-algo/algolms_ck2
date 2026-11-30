@@ -153,12 +153,18 @@ export default function SceneClassificationTask({
   const [hasError, setHasError] = useState(false);
   const [checking, setChecking] = useState(false);
   const [serverConfirmed, setServerConfirmed] = useState(false);
+  const [isResetByUser, setIsResetByUser] = useState(false);
+
+  useEffect(() => {
+    setIsResetByUser(false);
+    setServerConfirmed(false);
+  }, [storageKey]);
 
   // Sync state when isTaskDone or scenes change
   useEffect(() => {
     if (!scenes.length) return;
 
-    if (isTaskDone) {
+    if (isTaskDone && !isResetByUser) {
       const full = {};
       scenes.forEach((sc) => {
         full[sc.id] = sc.expectedSprites || [];
@@ -182,7 +188,7 @@ export default function SceneClassificationTask({
         return initial;
       });
     }
-  }, [isTaskDone, storageKey, scenes]);
+  }, [isTaskDone, isResetByUser, storageKey, scenes]);
 
   useEffect(() => {
     if (Object.keys(assignments).length > 0) {
@@ -262,6 +268,8 @@ export default function SceneClassificationTask({
 
   function resetTask() {
     if (checking) return;
+    setIsResetByUser(true);
+    setServerConfirmed(false);
     const initial = {};
     scenes.forEach((sc) => {
       initial[sc.id] = [];
@@ -270,6 +278,7 @@ export default function SceneClassificationTask({
     setSelectedSpriteId('');
     setStatus('');
     setHasError(false);
+    localStorage.removeItem(storageKey);
   }
 
   async function submitAttemptToBackend(currentAssignments) {
@@ -391,6 +400,7 @@ export default function SceneClassificationTask({
     setHasError(false);
     try {
       await submitAttemptToBackend(assignments);
+      setIsResetByUser(false);
       setServerConfirmed(true);
       setStatus('Correct!');
       triggerSuccess(assignments);
@@ -404,7 +414,7 @@ export default function SceneClassificationTask({
   }
 
   // Local scene placement does not mean the attempt was saved to the backend.
-  const isSolved = Boolean(isTaskDone || serverConfirmed);
+  const isSolved = Boolean((isTaskDone && !isResetByUser) || serverConfirmed);
 
   return (
     <LmsActivityFrame
