@@ -16,17 +16,28 @@ const LMS_SCHEDULE_COURSE_CODE = 'CK2';
   if (typeof window === 'undefined') return;
   try {
     const params = new URLSearchParams(window.location.search);
-    const email = params.get('studentEmail') || params.get('email');
-    const incomingCourseId = params.get('courseId');
+    const teacherEmail = params.get('teacherEmail');
+    const studentEmail = params.get('studentEmail');
+    const rawEmail = teacherEmail || studentEmail || params.get('email') || params.get('userEmail') || params.get('userId');
+    const incomingCourseId = params.get('courseId') || params.get('course');
     const supabaseUrl = params.get('supabaseUrl');
     const supabaseKey = params.get('supabaseKey');
     const accessToken = params.get('accessToken');
     const backendUrl = params.get('backendUrl');
+    const platformOrigin = params.get('platformOrigin') || params.get('portal');
+    const incomingRole = (params.get('viewerRole') || params.get('role') || params.get('userRole') || (teacherEmail ? 'teacher' : ''))?.toLowerCase().trim();
 
-    if (email) {
-      const normalizedEmail = email.trim().toLowerCase();
+    if (rawEmail) {
+      const normalizedEmail = rawEmail.trim().toLowerCase();
       localStorage.setItem('lms_student_email', normalizedEmail);
       localStorage.setItem('lms_user_email', normalizedEmail);
+    }
+    if (incomingRole && ['teacher', 'admin', 'student'].includes(incomingRole)) {
+      localStorage.setItem('lms_user_role', incomingRole);
+      localStorage.setItem('lms_viewer_role', incomingRole);
+    } else if (teacherEmail || (rawEmail && (rawEmail.includes('.tch') || rawEmail.includes('teacher')))) {
+      localStorage.setItem('lms_user_role', 'teacher');
+      localStorage.setItem('lms_viewer_role', 'teacher');
     }
     if (incomingCourseId) localStorage.setItem('lms_course_id', incomingCourseId);
     if (supabaseUrl) localStorage.setItem('lms_supabase_url', supabaseUrl);
@@ -36,6 +47,10 @@ const LMS_SCHEDULE_COURSE_CODE = 'CK2';
       sessionStorage.setItem('lms_access_token', accessToken);
     }
     if (backendUrl) localStorage.setItem('lms_backend_url', backendUrl);
+    if (platformOrigin) {
+      localStorage.setItem('lms_platform_origin', platformOrigin);
+      sessionStorage.setItem('lms_platform_origin', platformOrigin);
+    }
   } catch {}
 })();
 
@@ -289,7 +304,21 @@ export default function App() {
   );
 
   // Role checking state
-  const [role, setRole] = useState('student');
+  const [role, setRole] = useState(() => {
+    if (typeof window === 'undefined') return 'student';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const teacherEmail = params.get('teacherEmail');
+      const urlRole = (params.get('viewerRole') || params.get('role') || params.get('userRole'))?.toLowerCase().trim();
+      if (['teacher', 'admin', 'student'].includes(urlRole)) return urlRole;
+      if (teacherEmail) return 'teacher';
+      const storedRole = (localStorage.getItem('lms_viewer_role') || localStorage.getItem('lms_user_role'))?.toLowerCase().trim();
+      if (['teacher', 'admin', 'student'].includes(storedRole)) return storedRole;
+      const email = (teacherEmail || params.get('studentEmail') || params.get('email') || params.get('userEmail') || params.get('userId') || localStorage.getItem('lms_user_email') || localStorage.getItem('lms_student_email') || '').toLowerCase();
+      if (email.includes('.tch') || email.includes('teacher')) return 'teacher';
+    } catch {}
+    return 'student';
+  });
   const [loadingRole, setLoadingRole] =
     useState(true);
   const [handoffTick, setHandoffTick] = useState(0);
@@ -331,62 +360,21 @@ export default function App() {
       window.location.search,
     );
 
-    const email = params.get('studentEmail') || params.get('teacherEmail');
-    const incomingCourseId = params.get('courseId');
+    const teacherEmail = params.get('teacherEmail');
+    const studentEmail = params.get('studentEmail');
+    const email =
+      teacherEmail ||
+      studentEmail ||
+      params.get('email') ||
+      params.get('userEmail') ||
+      params.get('userId');
+    const incomingCourseId = params.get('courseId') || params.get('course');
     const supabaseUrl = params.get('supabaseUrl');
     const supabaseKey = params.get('supabaseKey');
     const accessToken = params.get('accessToken');
     const backendUrl = params.get('backendUrl');
-    const storedEmail = String(
-      localStorage.getItem('lms_student_email') || '',
-    ).trim().toLowerCase();
-    const storedSupabaseUrl = String(
-      localStorage.getItem('lms_supabase_url') || '',
-    ).trim();
-    const storedSupabaseKey = String(
-      localStorage.getItem('lms_supabase_key') || '',
-    ).trim();
-    const storedAccessToken = String(
-      sessionStorage.getItem('lms_access_token') ||
-      localStorage.getItem('lms_access_token') ||
-      '',
-    ).trim();
-
-    const hasJwt = (value) =>
-      Boolean(value && value.split('.').length === 3);
-
-    const hasStoredSession = Boolean(
-      storedEmail &&
-      storedEmail !== 'guest@algo.edu.vn' &&
-      storedSupabaseUrl &&
-      storedSupabaseKey &&
-      hasJwt(storedAccessToken),
-    );
-
-    const secureHandoffPending =
-      window.__algoSecureLmsHandoffPending === true;
-
-    const isLocalhost =
-      window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1' ||
-      window.location.hostname.startsWith('192.168.') ||
-      window.location.hostname.startsWith('10.') ||
-      window.location.hostname.startsWith('172.16.');
-
-    if (!hasStoredSession) {
-      if (secureHandoffPending) {
-        return;
-      }
-
-      if (!isLocalhost) {
-        const separator = MAIN_LOGIN_URL.includes('?') ? '&' : '?';
-        window.location.replace(
-          `${MAIN_LOGIN_URL}${separator}session=required`,
-        );
-        return;
-      }
-    }
-
+    const platformOrigin = params.get('platformOrigin') || params.get('portal');
+    const incomingRole = (params.get('viewerRole') || params.get('role') || params.get('userRole') || (teacherEmail ? 'teacher' : ''))?.toLowerCase().trim();
 
     const hasIncomingSessionPayload = Boolean(
       email ||
@@ -394,7 +382,9 @@ export default function App() {
       supabaseUrl ||
       supabaseKey ||
       accessToken ||
-      backendUrl,
+      backendUrl ||
+      teacherEmail ||
+      incomingRole,
     );
 
     /*
@@ -421,11 +411,12 @@ export default function App() {
     }
 
     if (email) {
+      const normalizedEmail = email.trim().toLowerCase();
       localStorage.setItem(
         'lms_student_email',
-        email,
+        normalizedEmail,
       );
-      localStorage.setItem('lms_user_email', email);
+      localStorage.setItem('lms_user_email', normalizedEmail);
     } else if (
       !localStorage.getItem('lms_student_email') &&
       !localStorage.getItem('lms_user_email')
@@ -435,6 +426,14 @@ export default function App() {
         'guest@algo.edu.vn',
       );
       localStorage.setItem('lms_user_email', 'guest@algo.edu.vn');
+    }
+
+    if (incomingRole && ['teacher', 'admin', 'student'].includes(incomingRole)) {
+      localStorage.setItem('lms_user_role', incomingRole);
+      localStorage.setItem('lms_viewer_role', incomingRole);
+    } else if (teacherEmail || (email && (email.includes('.tch') || email.includes('teacher')))) {
+      localStorage.setItem('lms_user_role', 'teacher');
+      localStorage.setItem('lms_viewer_role', 'teacher');
     }
 
     if (incomingCourseId) {
@@ -470,6 +469,11 @@ export default function App() {
         'lms_backend_url',
         backendUrl,
       );
+    }
+
+    if (platformOrigin) {
+      localStorage.setItem('lms_platform_origin', platformOrigin);
+      sessionStorage.setItem('lms_platform_origin', platformOrigin);
     }
 
     /*
@@ -517,6 +521,7 @@ export default function App() {
 
     const activeEmail =
       email ||
+      localStorage.getItem('lms_user_email') ||
       localStorage.getItem('lms_student_email') ||
       'guest@algo.edu.vn';
 
@@ -533,9 +538,16 @@ export default function App() {
       localStorage.getItem('lms_access_token') ||
       '';
 
-    if (activeUrl && activeKey && activeEmail) {
+    const initialDetectedRole =
+      (incomingRole && ['teacher', 'admin', 'student'].includes(incomingRole))
+        ? incomingRole
+        : (localStorage.getItem('lms_viewer_role') ||
+           localStorage.getItem('lms_user_role') ||
+           (teacherEmail || (activeEmail && (activeEmail.includes('.tch') || activeEmail.includes('teacher'))) ? 'teacher' : 'student'));
+
+    if (activeUrl && activeKey && activeEmail && activeEmail !== 'guest@algo.edu.vn') {
       async function determineRole() {
-        let parsedRole = 'student';
+        let parsedRole = initialDetectedRole;
 
         try {
           const profileUrl =
@@ -640,6 +652,10 @@ export default function App() {
           }
         }
 
+        if (parsedRole === 'student' && (initialDetectedRole === 'teacher' || initialDetectedRole === 'admin')) {
+          parsedRole = initialDetectedRole;
+        }
+
         console.log(
           'LMS final parsed user role:',
           parsedRole,
@@ -656,31 +672,10 @@ export default function App() {
 
       determineRole();
     } else {
-      let parsedRole = 'student';
-
-      const handoffRole = String(
-        localStorage.getItem('lms_viewer_role') || '',
-      ).trim().toLowerCase();
-      const handoffApplied = Boolean(
-        sessionStorage.getItem('algo_lms_secure_handoff_applied'),
-      );
-
-      if (
-        handoffApplied &&
-        activeToken &&
-        activeToken.split('.').length === 3 &&
-        (handoffRole === 'teacher' || handoffRole === 'admin')
-      ) {
-        parsedRole = handoffRole;
-      }
-
-      const viewerRole = (localStorage.getItem('lms_viewer_role') || '').trim().toLowerCase();
-      if (viewerRole === 'teacher' || viewerRole === 'admin') {
-        parsedRole = viewerRole;
-      }
+      const parsedRole = initialDetectedRole;
 
       console.log(
-        'LMS final parsed user role (heuristic fallback):',
+        'LMS final parsed user role (no authenticated role source):',
         parsedRole,
       );
 
