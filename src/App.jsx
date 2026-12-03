@@ -292,6 +292,17 @@ export default function App() {
   const [role, setRole] = useState('student');
   const [loadingRole, setLoadingRole] =
     useState(true);
+  const [handoffTick, setHandoffTick] = useState(0);
+
+  useEffect(() => {
+    const onHandoffDone = () => {
+      setHandoffTick((tick) => tick + 1);
+    };
+    window.addEventListener('ALGO_LMS_HANDOFF_DONE', onHandoffDone);
+    return () => {
+      window.removeEventListener('ALGO_LMS_HANDOFF_DONE', onHandoffDone);
+    };
+  }, []);
 
   // Student page access guard
   const [pageAccessStatus, setPageAccessStatus] =
@@ -320,7 +331,7 @@ export default function App() {
       window.location.search,
     );
 
-    const email = params.get('studentEmail');
+    const email = params.get('studentEmail') || params.get('teacherEmail');
     const incomingCourseId = params.get('courseId');
     const supabaseUrl = params.get('supabaseUrl');
     const supabaseKey = params.get('supabaseKey');
@@ -681,7 +692,7 @@ export default function App() {
       setRole(parsedRole);
       setLoadingRole(false);
     }
-  }, []);
+  }, [handoffTick]);
 
   /*
    * Timer riêng của project con.

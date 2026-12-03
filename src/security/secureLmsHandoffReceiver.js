@@ -106,10 +106,11 @@ function assertTokenMatchesContext(context) {
   const viewerRole = String(context?.viewerRole || '').trim().toLowerCase();
   const teacherEmail = String(context?.teacherEmail || '').trim().toLowerCase();
   const studentEmail = String(context?.studentEmail || '').trim().toLowerCase();
+  const userEmail = String(context?.userEmail || context?.email || '').trim().toLowerCase();
   const expectedEmail =
     viewerRole === 'teacher' || viewerRole === 'admin'
-      ? teacherEmail || studentEmail
-      : studentEmail || teacherEmail;
+      ? teacherEmail || studentEmail || userEmail
+      : studentEmail || teacherEmail || userEmail;
   const tokenEmail = String(decodeJwtPayload(context?.accessToken).email || '')
     .trim()
     .toLowerCase();
@@ -198,12 +199,15 @@ export function receiveSecureLmsHandoff(event) {
   const studentEmail = normalize(context?.studentEmail).toLowerCase();
   const userEmail = normalize(context?.userEmail || context?.email).toLowerCase();
   const email = teacherEmail || studentEmail || userEmail;
-  const courseId = normalize(context?.courseId);
+  const viewerRole = normalize(context?.viewerRole).toLowerCase();
+  const rawCourseId = normalize(context?.courseId);
+  const courseId =
+    rawCourseId ||
+    (viewerRole === 'teacher' || viewerRole === 'admin' ? 'CK' : '');
   const supabaseUrl = normalize(context?.supabaseUrl);
   const supabaseKey = normalize(context?.supabaseKey);
   const accessToken = normalize(context?.accessToken);
   const backendUrl = normalize(context?.backendUrl);
-  const viewerRole = normalize(context?.viewerRole).toLowerCase();
   const platformOrigin = normalize(context?.platformOrigin || event.origin);
 
   if (!email || !courseId || !supabaseUrl || !supabaseKey || !accessToken) {
@@ -363,6 +367,7 @@ export function installSecureLmsHandoffReceiver() {
     if (readyTimer) window.clearInterval(readyTimer);
     if (!handoffApplied) {
       window.__algoSecureLmsHandoffPending = false;
+      window.dispatchEvent(new CustomEvent('ALGO_LMS_HANDOFF_DONE', { detail: { applied: false } }));
     }
   }, 12000);
 }
