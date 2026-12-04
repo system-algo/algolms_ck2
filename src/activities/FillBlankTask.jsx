@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
 import {
@@ -109,7 +110,7 @@ export default function FillBlankTask(props) {
       <article className={`fill-blank-task-v2 ${panelOpen ? 'fill-blank-panel-open-v2' : 'fill-blank-panel-closed-v2'}`}>
         <section className="fill-blank-left-v2">
           <div className="fill-blank-headline">
-            <h1>{data.title}</h1>
+            <h1>{activityInstruction(data.title, "Fill in the blanks with the correct answers.")}</h1>
             <p>Type your login and password in the answer field and click the airplane icon to submit.</p>
           </div>
 
