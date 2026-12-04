@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import './SequenceOrderTask.css';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
@@ -667,7 +668,7 @@ export default function SequenceOrderTask({
                     </h1>
                   ) : null}
                   <p className={showTitle ? 'sequence-image-instruction' : `sequence-image-title ${isSolved ? 'is-solved' : ''}`}>
-                    {instruction}
+                    {activityInstruction(instruction, "Put the items in the correct order.")}
                   </p>
                 </>
               );
@@ -744,7 +745,7 @@ export default function SequenceOrderTask({
             ) : null}
 
             <div className="sequence-order-side-content">
-              <h1>{config.instruction || config.title}</h1>
+              <h1>{activityInstruction(config.instruction || config.title, "Put the items in the correct order.")}</h1>
               {config.helperText ? <p>{config.helperText}</p> : null}
             </div>
           </aside>
