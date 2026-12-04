@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import './MatchingDragdropTask.css';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
@@ -1240,7 +1241,7 @@ export default function MatchingDragdropTask({
   function renderHeader() {
     return (
       <header className="matching-rule-header">
-        {data.prompt ? <p>{data.prompt}</p> : null}
+        <p>{activityInstruction(data.prompt, "Drag each item to its correct place.")}</p>
         {data.helperText ? <p>{data.helperText}</p> : null}
       </header>
     );
