@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
 import { buildAuthenticatedActivityAttempt } from '../lib/ck2BackendAttempt.js';
@@ -662,13 +663,13 @@ export default function ImageDropzonesTask({
             {(!data.prompt || !isBoilerplateTitle(data.title)) && (
               <div className="image-assembly-title-row">
                 <h1 className={`image-assembly-title ${isSolved ? 'is-solved' : ''}`}>
-                  {data.title}
+                  {activityInstruction(data.title, "Arrange the pieces to match the example.")}
                 </h1>
               </div>
             )}
             {data.prompt && (
               <p className={(!data.prompt || !isBoilerplateTitle(data.title)) ? 'image-assembly-instruction' : `image-assembly-title ${isSolved ? 'is-solved' : ''}`}>
-                {data.prompt}
+                {activityInstruction(data.prompt, "Arrange the pieces to match the example.")}
               </p>
             )}
           </header>
@@ -802,7 +803,7 @@ export default function ImageDropzonesTask({
         /* Legacy Diagram Labeling Mode */
         <article className={`image-dropzones-task ${data.variant ? `is-${data.variant}` : ''}`}>
           <section className="image-dropzones-card">
-            <h1 className="image-dropzones-title">{data.prompt}</h1>
+            <h1 className="image-dropzones-title">{activityInstruction(data.prompt, "Drag each item to its correct place.")}</h1>
             {data.helperText && !isBoilerplateHelper(data.helperText, data.title) && (
               <p className="image-dropzones-helper">{data.helperText}</p>
             )}
