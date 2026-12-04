@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import './WindowFillBlankTask.css';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
@@ -531,7 +532,7 @@ export default function WindowFillBlankTask({
           ) : null}
 
           <div className="window-fill-side-content">
-            <h1>{config.title}</h1>
+            <h1>{activityInstruction(config.title, "Fill in the blanks with the correct answers.")}</h1>
 
             {config.instruction ? (
               <p>{config.instruction}</p>
