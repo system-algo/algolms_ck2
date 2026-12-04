@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
 import { loadLocalTaskState, saveLocalTaskState, cleanActivityTitle, isBoilerplateTitle } from '../lib/taskExtractors.js';
@@ -342,17 +343,17 @@ export default function CategoryDragTask({
         <header className="category-drag-header">
           {(() => {
             const rawTopTitle = cleanActivityTitle(task?.title, '');
-            const showTopTitle = rawTopTitle && !(data.title && isBoilerplateTitle(rawTopTitle));
+            const showTopTitle = rawTopTitle && !isBoilerplateTitle(rawTopTitle);
             return showTopTitle ? (
               <div className="category-drag-top-meta">
                 <span className={`category-drag-task-title ${isSolved ? 'is-solved' : ''}`}>
-                  {rawTopTitle}
+                  {activityInstruction(rawTopTitle, "Sort the items into the correct groups.")}
                 </span>
               </div>
             ) : null;
           })()}
-          {data.title && (
-            <h1 className="category-drag-instruction">{data.title}</h1>
+          {(data.title || isBoilerplateTitle(task?.title)) && (
+            <h1 className="category-drag-instruction">{activityInstruction(data.title, "Sort the items into the correct groups.")}</h1>
           )}
         </header>
 
