@@ -460,7 +460,7 @@ export default function StudentHomeDashboard({
 
     return Array.from(grouped.entries())
       .sort((a, b) => a[0] - b[0])
-      .map(([moduleNo, moduleLessons], moduleIndex) => {
+      .map(([moduleNo, moduleLessons]) => {
         const lessons = moduleLessons.map((lesson) => {
           const id = lesson.id || lesson.lessonId;
           const isLocked = lesson.globalNumber > highestUnlocked;
@@ -491,7 +491,7 @@ export default function StudentHomeDashboard({
           0
         );
         const isLocked = lessons.length ? lessons[0].isLocked : true;
-        const displayModuleNo = moduleNo === 99 ? 99 : moduleIndex + 1;
+        const displayModuleNo = moduleNo;
 
         return {
           id: moduleNo === 99 ? 'CK_Graduation' : `CK_M${moduleNo}`,
