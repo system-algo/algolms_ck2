@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
 import {
@@ -221,7 +222,7 @@ export default function ToolLabelDragdropTask({
       isTaskDone={isTaskDone}
     >
       <article className="tool-label-task">
-        <h2 className="tool-label-title">{data.title}</h2>
+        <h2 className="tool-label-title">{activityInstruction(data.title, "Match each label to the correct tool.")}</h2>
 
         {data.helperText ? (
           <p className="tool-label-helper">{data.helperText}</p>
