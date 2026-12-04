@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import './McqCheckboxTask.css';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
@@ -799,8 +800,11 @@ export default function McqCheckboxTask({
     data.options.some((option) => option.imageSrc);
 
   const rawTitle = cleanActivityTitle(data.prompt ? data.title : (task?.title || data.title), '');
-  const displayPrompt = data.prompt || (task?.title && task.title !== data.title ? data.title : '');
-  const displayTitle = displayPrompt && isBoilerplateTitle(rawTitle) ? '' : (rawTitle || (!displayPrompt ? 'My correct solution' : ''));
+  const rawPrompt = data.prompt || (task?.title && task.title !== data.title ? data.title : '');
+  const displayPrompt = isBoilerplateTitle(rawPrompt) ? '' : rawPrompt;
+  const displayTitle = isBoilerplateTitle(rawTitle)
+    ? (displayPrompt ? '' : activityInstruction(rawTitle, data.multiple ? 'Select all the correct answers.' : 'Choose the correct answer.'))
+    : rawTitle;
 
   return (
     <LmsActivityFrame
