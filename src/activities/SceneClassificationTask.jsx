@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
 import { buildAuthenticatedActivityAttempt } from '../lib/ck2BackendAttempt.js';
@@ -436,13 +437,13 @@ export default function SceneClassificationTask({
           {(!prompt || !isBoilerplateTitle(title)) && (
             <div className="scene-classification-title-row">
               <h1 className={`scene-classification-title ${isSolved ? 'is-solved' : ''}`}>
-                {title}
+                {activityInstruction(title, "Choose the sprites that belong in each scene.")}
               </h1>
             </div>
           )}
           {prompt && (
             <p className={(!prompt || !isBoilerplateTitle(title)) ? 'scene-classification-instruction' : `scene-classification-title ${isSolved ? 'is-solved' : ''}`}>
-              {prompt}
+              {activityInstruction(prompt, "Choose the sprites that belong in each scene.")}
             </p>
           )}
         </header>
