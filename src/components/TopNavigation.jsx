@@ -679,7 +679,10 @@ export default function TopNavigation({
       const soundType =
         event?.detail?.type;
 
-      if (!soundType) {
+      // Completion audio is owned by the progress celebration effect below.
+      // Activity renderers also emit this event on successful re-submissions,
+      // so playing it here would celebrate already-completed tasks again.
+      if (!soundType || soundType === LMS_SOUND_TYPES.COMPLETE_ACTIVITY) {
         return;
       }
 
