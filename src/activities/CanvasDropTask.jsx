@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
 import { loadLocalTaskState, saveLocalTaskState } from '../lib/taskExtractors.js';
@@ -473,7 +474,7 @@ export default function CanvasDropTask({
         <header className="canvas-drop-header">
           <h1 className={`canvas-drop-title ${isSolved ? 'is-solved' : ''}`}>
             
-            {data.title}
+            {activityInstruction(data.title, "Drag the items to the correct places.")}
           </h1>
         </header>
         {data.sampleImage && (
