@@ -6,12 +6,12 @@ import './StudentHomeDashboard.css';
 // CK2 uses CK asset routes, but its unlock schedules are stored under lms_course_id=CK2.
 const LMS_SCHEDULE_COURSE_CODE = 'CK2';
 const COURSE_TITLE = 'Coding Knight';
-const NEXT_COURSE_TITLE = 'Graphic Design';
+const NEXT_COURSE_TITLE = 'Digital Literacy';
 const PTSY1_REF = 'd8d188a37007437c047d211a0767abad1c2d0d2f';
 const PTSY1_PUBLIC = `https://cdn.jsdelivr.net/gh/system-algo/algolms_ptsy1@${PTSY1_REF}/public`;
 const LOGO_ASSET = '/assets/algorithmics-logo.png';
 const CK_BADGE = '/course-badges/ck.png';
-const GD_BADGE = '/course-badges/gd.png';
+const DL_BADGE = '/course-badges/dl.png';
 const WD_BADGE = '/course-badges/wd.png';
 
 function getLessonMeta(id) {
@@ -1073,7 +1073,7 @@ export default function StudentHomeDashboard({
 
             <div className="right-course-item right-course-upcoming">
               <span className="right-course-icon upcoming">
-                <img src={GD_BADGE} alt="Graphic Design badge" />
+                <img src={DL_BADGE} alt={`${NEXT_COURSE_TITLE} badge`} />
               </span>
               <span className="right-course-content">
                 <span className="right-course-heading">
