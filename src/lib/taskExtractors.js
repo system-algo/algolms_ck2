@@ -137,6 +137,12 @@ export function isBoilerplateTitle(text) {
   return /^(?:my\s+correct\s+solution|my\s+solution|correct\s+solution|your\s+solution)$/i.test(cleaned);
 }
 
+// Presentation-only fallback: never use this to derive answers or grades.
+export function activityInstruction(value, fallback = 'Complete the activity below.') {
+  const cleaned = cleanActivityTitle(value, '');
+  return isBoilerplateTitle(cleaned) ? fallback : cleaned;
+}
+
 export function isBoilerplateHelper(text, title = '') {
   const normalized = normalizeText(text);
   if (!normalized) return true;
