@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
 import './MatchingConnectTask.css';
@@ -643,10 +644,10 @@ export default function MatchingConnectTask({
           <div className="matching-connect-heading">
             <h1 className="matching-connect-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               
-              <span>{data.title}</span>
+              <span>{activityInstruction(data.title, data.helperText || "Match each item on the left with the correct item on the right.")}</span>
             </h1>
 
-            {data.helperText ? (
+            {data.helperText && activityInstruction(data.title, data.helperText) !== data.helperText ? (
               <p className="matching-connect-helper">{data.helperText}</p>
             ) : null}
           </div>
