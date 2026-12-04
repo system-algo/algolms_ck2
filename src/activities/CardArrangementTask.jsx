@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
 import { loadLocalTaskState, saveLocalTaskState } from '../lib/taskExtractors.js';
@@ -176,7 +177,7 @@ export default function CardArrangementTask({
       <article className="card-arrangement-task">
         <h1 className={`card-arrangement-title ${isSolved ? 'is-solved' : ''}`}>
           
-          {data.title}
+          {activityInstruction(data.title, "Arrange the cards in the correct order.")}
         </h1>
         {data.sampleImage && (
           <div className="card-arrangement-sample-container">
