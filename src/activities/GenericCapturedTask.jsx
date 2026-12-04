@@ -1,3 +1,4 @@
+import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import StateReplay from '../components/StateReplay.jsx';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
@@ -125,7 +126,7 @@ export default function GenericCapturedTask(props) {
       isTaskDone={isTaskDone}
     >
       <article className="functional-card generic-card">
-        <h1>{title}</h1>
+        <h1>{activityInstruction(title, "Complete the activity below.")}</h1>
 
         {bodyLines.map((line, index) => (
           <p key={`${line}-${index}`}>{line}</p>
