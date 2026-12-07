@@ -561,6 +561,27 @@ export function loadLocalTaskState(taskId, fallback) {
   }
 }
 
+// Same task selection contract as GeneratedPageShell.applyManualActivityMapToManifest.
+export function getDisplayedTaskIds(manifest, manualActivityMap) {
+  const tasks = Array.isArray(manifest?.tasks) ? manifest.tasks : [];
+  const configs = manualActivityMap?.tasks;
+  const allowed = configs && typeof configs === 'object' ? new Set(Object.keys(configs)) : new Set();
+  return [...new Set(tasks
+    .filter(task => {
+      const id = String(task?.taskId || task?.id || '').trim();
+      return !allowed.size || (allowed.has(id) && !configs[id]?.hidden && !configs[id]?.disabled);
+    })
+    .map(task => String(task?.id || task?.taskId || '').trim())
+    .filter(Boolean))];
+}
+
+export function getDisplayedPageProgress(taskIds, completedIds) {
+  const expected = [...new Set((taskIds || []).map(id => String(id).trim()).filter(Boolean))];
+  const completed = new Set(Array.from(completedIds || [], id => String(id).trim()).filter(Boolean));
+  const correctCount = expected.filter(id => completed.has(id)).length;
+  return { totalCount: expected.length, correctCount, isCompleted: expected.length > 0 && correctCount === expected.length };
+}
+
 export function calculateActiveTaskCount(manifest, manualActivityMap) {
   if (!manifest) return 0;
   let tasks = Array.isArray(manifest?.tasks) ? manifest.tasks : [];
