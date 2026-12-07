@@ -172,7 +172,6 @@ export default function LinkDownloadTask({
           detail: { taskId },
         }));
       }
-      if (onNextTask) setTimeout(onNextTask, 1000);
     } catch (error) {
       console.error('[LinkDownloadTask] Download happened, but cloud save failed:', error);
       setStatusText('File opened, but progress was not saved. Please retry.');
