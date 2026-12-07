@@ -101,6 +101,14 @@ function normalizeConfig(raw) {
 
 /** Size an item so it fits its drop zone (keeps the picture's proportions). */
 function fitIntoZone(item, zone) {
+  // Optional author-defined placement rectangle for image pieces that must
+  // replace a printed guide rather than fit inside a square drop target.
+  if (zone.placementRect && item.src) {
+    const { x, y, w, h } = zone.placementRect;
+    if ([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0) {
+      return { x, y, w, h };
+    }
+  }
   const ratio = Math.min(zone.w / Math.max(item.w, 1), zone.h / Math.max(item.h, 1));
   const w = Math.max(1, item.w * ratio);
   const h = Math.max(1, item.h * ratio);
@@ -428,6 +436,7 @@ export default function CanvasDropTask({
           'canvas-drop-item',
           item.text ? 'is-text' : '',
           zone ? 'is-placed' : '',
+          zone?.placementRect && item.src && !isDragging ? 'is-guide-replacement' : '',
           isDragging ? 'is-dragging' : '',
           isSolved ? 'is-locked' : '',
         ]
@@ -439,6 +448,7 @@ export default function CanvasDropTask({
           width: box.w,
           height: box.h,
           fontSize: item.fontSize ? `${item.fontSize}px` : undefined,
+          ...(zone?.placementRect && item.src && !isDragging ? { background: '#fff' } : {}),
         }}
         onPointerDown={(event) => handlePointerDown(event, item)}
         onPointerMove={handlePointerMove}
@@ -451,7 +461,7 @@ export default function CanvasDropTask({
         {item.text ? (
           <span>{item.text}</span>
         ) : (
-          <img src={item.src} alt={item.alt || ''} draggable={false} />
+          <img src={item.src} alt={item.alt || ''} draggable={false} style={zone?.placementRect && !isDragging ? { objectFit: 'fill' } : undefined} />
         )}
       </div>
     );
@@ -567,7 +577,7 @@ export default function CanvasDropTask({
                     ]
                       .filter(Boolean)
                       .join(' ')}
-                    style={{ left: zone.x, top: zone.y, width: zone.w, height: zone.h }}
+                    style={{ left: zone.x, top: zone.y, width: zone.w, height: zone.h, ...(filled && zone.placementRect ? { borderColor: 'transparent', background: 'transparent' } : {}) }}
                     aria-label={`Drop zone ${zone.name}`}
                   />
                 );
