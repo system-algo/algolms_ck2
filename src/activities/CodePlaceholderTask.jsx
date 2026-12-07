@@ -567,9 +567,6 @@ export default function CodePlaceholderTask({
           detail: { taskId: task?.id || task?.taskId },
         })
       );
-      if (onNextTask) {
-        setTimeout(onNextTask, 1000);
-      }
     }
 
     focusRef.current?.focus();
