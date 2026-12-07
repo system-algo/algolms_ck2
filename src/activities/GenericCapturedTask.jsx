@@ -106,9 +106,6 @@ export default function GenericCapturedTask(props) {
       );
     }
 
-    if (onNextTask) {
-      onNextTask();
-    }
   }
 
   function handleReset() {
