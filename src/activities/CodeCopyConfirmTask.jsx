@@ -399,9 +399,6 @@ export default function CodeCopyConfirmTask({
         })
       );
 
-      if (onNextTask) {
-        setTimeout(onNextTask, 1000);
-      }
     }
   }
 
