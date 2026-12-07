@@ -145,9 +145,6 @@ export default function TheoryReadingTask({
       })
     );
 
-    if (onNextTask) {
-      onNextTask();
-    }
   }
 
   function handleReset() {
