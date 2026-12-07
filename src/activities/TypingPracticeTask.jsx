@@ -289,19 +289,6 @@ export default function TypingPracticeTask(props) {
     );
   }, [complete, finishedAt, task]);
 
-  useEffect(() => {
-    if (!complete || !data.autoNextOnComplete || !onNextTask) return;
-
-    autoNextTimerRef.current = window.setTimeout(() => {
-      onNextTask();
-    }, 700);
-
-    return () => {
-      if (autoNextTimerRef.current) {
-        window.clearTimeout(autoNextTimerRef.current);
-      }
-    };
-  }, [complete, data.autoNextOnComplete, onNextTask]);
 
   function handleStart() {
     setStartedAt((current) => current || Date.now());
