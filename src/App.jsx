@@ -1,7 +1,7 @@
 import { getMainPlatformUrl } from './lib/authConfig';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TabletKingdomPage from './pages/TabletKingdomPage.jsx';
-import { getTabletKingdomLesson } from './lib/tabletKingdom.js';
+import { getTabletKingdomLesson, getPublicPageId, getInternalPageId, normalizePublicPageUrl } from './lib/tabletKingdom.js';
 import StudentHomeDashboard from './pages/StudentHomeDashboard.jsx';
 import TeacherDashboard from './pages/TeacherDashboard.jsx';
 import generatedPageRegistry from './generated-pages/registry.js';
@@ -58,11 +58,15 @@ const LMS_SCHEDULE_COURSE_CODE = 'CK2';
 
 function getRouteFromUrl() {
   const params = new URLSearchParams(window.location.search);
-  return {
-    courseId: params.get('course') || DEFAULT_COURSE_ID,
-    lessonId: params.get('lesson') || '',
-    pageId: params.get('page') || '',
-  };
+  const courseId=params.get('course') || DEFAULT_COURSE_ID;
+  const lessonId=params.get('lesson') || '';
+  return {courseId,lessonId,pageId:getInternalPageId(courseId,lessonId,params.get('page') || '')};
+}
+function canonicalizeVisiblePageUrl() {
+  const params=new URLSearchParams(window.location.search);
+  if(normalizePublicPageUrl(params)){
+    window.history.replaceState(window.history.state,'',window.location.pathname+'?'+params.toString()+window.location.hash);
+  }
 }
 
 function generatedKey(courseId, lessonId, pageId) {
@@ -848,7 +852,9 @@ export default function App() {
   }, [loadingRole, role]);
 
   useEffect(() => {
+    canonicalizeVisiblePageUrl();
     function handlePopState() {
+      canonicalizeVisiblePageUrl();
       const nextRoute = getRouteFromUrl();
 
       setCourseId(nextRoute.courseId);
@@ -1123,7 +1129,7 @@ export default function App() {
         nextLessonId,
       )}` +
       `&page=${encodeURIComponent(
-        nextPageId,
+        getPublicPageId(courseId,nextLessonId,nextPageId),
       )}`;
 
     window.history.pushState(
@@ -1134,7 +1140,7 @@ export default function App() {
 
     setPageAccessStatus('checking');
     setLessonId(nextLessonId);
-    setPageId(nextPageId);
+    setPageId(getInternalPageId(courseId,nextLessonId,nextPageId));
   }
 
   function backToDashboard(targetLessonId) {

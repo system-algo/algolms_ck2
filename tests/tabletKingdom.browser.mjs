@@ -59,6 +59,13 @@ try{
  const box=await back.boundingBox(), iframeBox=await page.locator('iframe[title^="Tablet Kingdom"]').boundingBox();
  assert.ok(box.y+box.height>=840 && box.y+box.height<=864,'Back must float near viewport bottom');
  assert.ok(iframeBox.y+iframeBox.height<=box.y,'Back must not obscure game');
+ assert.ok(Math.abs(iframeBox.width/iframeBox.height-16/9)<0.01,'Iframe must match native game aspect ratio');
+ assert.ok(Math.abs(iframeBox.x+iframeBox.width/2-1536/2)<2,'Iframe must be horizontally centered');
+ await page.setViewportSize({width:1024,height:768});
+ const tabletBox=await page.locator('iframe[title^="Tablet Kingdom"]').boundingBox();
+ assert.ok(Math.abs(tabletBox.width/tabletBox.height-16/9)<0.01,'Tablet iframe must match native ratio');
+ assert.ok(Math.abs(tabletBox.x+tabletBox.width/2-512)<2,'Tablet iframe must be centered');
+ await page.setViewportSize({width:1536,height:864});
  await back.hover();
  await game().locator('#wrong').click();
  await page.waitForTimeout(150);

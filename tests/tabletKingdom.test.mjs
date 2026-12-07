@@ -44,3 +44,45 @@ test('malformed or skipped checkpoints are rejected',()=>{
    assert.equal(loadCheckpoint(s,email,1),null);
  }
 });
+
+import {getPublicPageId,getInternalPageId,normalizePublicPageUrl} from '../src/lib/tabletKingdom.js';
+import {readFileSync} from 'node:fs';
+test('all eight neutral page aliases round trip without changing persistence identifiers',()=>{
+ for(const item of TABLET_KINGDOM_LESSONS){
+   const alias=item.lessonId.replace('CK_','CK-')+'_1';
+   assert.equal(getPublicPageId('CK',item.lessonId,item.pageId),alias);
+   assert.equal(getPublicPageId('CK',item.lessonId,alias),alias);
+   assert.equal(getInternalPageId('CK',item.lessonId,alias),item.pageId);
+   assert.equal(getInternalPageId('CK',item.lessonId,item.pageId),item.pageId);
+   assert.equal(getTabletKingdomLesson('CK',item.lessonId,getInternalPageId('CK',item.lessonId,alias)),item);
+   const params=new URLSearchParams({course:'CK',lesson:item.lessonId,page:item.pageId,sourceTab:'classes'});
+   assert.equal(normalizePublicPageUrl(params),true);
+   assert.equal(params.get('page'),alias);assert.equal(params.get('sourceTab'),'classes');
+   assert.equal(normalizePublicPageUrl(params),false);
+ }
+});
+test('ordinary lessons, dashboard and mismatched aliases remain unchanged',()=>{
+ assert.equal(getInternalPageId('CK','CK_M3L1','CK-M3L1_1'),'CK-M3L1_1');
+ assert.equal(getInternalPageId('CK','CK_M1L2','CK-M1L1_1'),'CK-M1L1_1');
+ assert.equal(getPublicPageId('PTSY1','CK_M1L1','CK_M1L1_TABLET_KINGDOM'),'CK_M1L1_TABLET_KINGDOM');
+ const params=new URLSearchParams({course:'CK',lesson:'CK_M1L1'});
+ assert.equal(normalizePublicPageUrl(params),false);assert.equal(params.has('page'),false);
+});
+test('all 32 lesson indexes expose only neutral numeric CK page URLs',()=>{
+ const root=new URL('../public/courses/CK/',import.meta.url);
+ const course=JSON.parse(readFileSync(new URL('index.json',root),'utf8'));
+ assert.equal(course.lessons.length,32);
+ let count=0;
+ for(const lesson of course.lessons){
+  const index=JSON.parse(readFileSync(new URL(lesson.id+'/index.json',root),'utf8'));
+  for(const page of index.pages){
+   const params=new URL(page.href,'https://example.invalid').searchParams;
+   assert.equal(params.get('course'),'CK');
+   assert.equal(params.get('lesson'),lesson.id);
+   assert.match(params.get('page'),/^CK-M\d+L\d+(?:_\d+)?$/);
+   assert.equal(getInternalPageId('CK',lesson.id,params.get('page')),page.id);
+   count++;
+  }
+ }
+ assert.equal(count,32);
+});

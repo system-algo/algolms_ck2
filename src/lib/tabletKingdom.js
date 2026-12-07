@@ -61,6 +61,29 @@ export const TABLET_KINGDOM_LESSONS = [
 export function getTabletKingdomLesson(courseId, lessonId, pageId) {
   return courseId === 'CK' ? TABLET_KINGDOM_LESSONS.find(item => item.lessonId === lessonId && item.pageId === pageId) || null : null;
 }
+// Public URLs use numbered pages; persisted page/task IDs remain stable.
+function publicGamePageId(item) {
+  return item.lessonId.replace(/^CK_/,'CK-')+'_1';
+}
+function findGameRoute(courseId,lessonId,pageId) {
+  if(courseId!=='CK'||!lessonId||!pageId)return null;
+  return TABLET_KINGDOM_LESSONS.find(item=>item.lessonId===lessonId &&
+    (item.pageId===pageId || publicGamePageId(item)===pageId)) || null;
+}
+export function getPublicPageId(courseId,lessonId,pageId) {
+  const item=findGameRoute(courseId,lessonId,pageId);
+  return item?publicGamePageId(item):pageId;
+}
+export function getInternalPageId(courseId,lessonId,pageId) {
+  return findGameRoute(courseId,lessonId,pageId)?.pageId || pageId;
+}
+export function normalizePublicPageUrl(params) {
+  const pageId=params.get('page')||'';
+  const publicPageId=getPublicPageId(params.get('course')||'CK',params.get('lesson')||'',pageId);
+  if(publicPageId===pageId)return false;
+  params.set('page',publicPageId);
+  return true;
+}
 // Accept only messages from the currently mounted game and expected phase.
 // Embedded mode starts at round 1 and prevents jumping to a different phase.
 export function acceptRoundMessage(event, frameWindow, phase, rounds) {
