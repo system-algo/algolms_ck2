@@ -103,9 +103,6 @@ export default function GoogleSlideEmbedTask({
               detail: { taskId: task?.id || task?.taskId },
             })
           );
-          if (onNextTask) {
-            setTimeout(onNextTask, 600);
-          }
         }
       }}
       onReset={() => {
