@@ -737,11 +737,33 @@ export default function GeneratedPageShell({
 
       <button
         type="button"
-        className="back-to-course-btn"
+        className="lms-frame__back-to-course"
         onClick={handleBackToCourse}
-        title="Back to course"
+        title="Back to Course"
+        style={{
+          position: 'absolute',
+          bottom: '24px',
+          left: '24px',
+          padding: '10px 16px',
+          background: 'rgba(255, 255, 255, 0.2)',
+          color: '#ffffff',
+          border: '1px solid rgba(255, 255, 255, 0.3)',
+          borderRadius: '8px',
+          fontSize: '14px',
+          fontWeight: 600,
+          cursor: 'pointer',
+          zIndex: 9999,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          width: 'fit-content'
+        }}
       >
-        <span className="back-arrow">←</span> Back to course
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to Course
       </button>
 
       <footer className="debug-bar">
