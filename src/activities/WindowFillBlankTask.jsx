@@ -383,9 +383,6 @@ export default function WindowFillBlankTask({
       })
     );
 
-    if (onNextTask) {
-      setTimeout(onNextTask, 1000);
-    }
   }
 
   function getAnswerPayload() {
