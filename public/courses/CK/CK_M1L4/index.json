@@ -1,0 +1,29 @@
+{
+  "id": "CK_M1L4",
+  "lessonId": "CK_M1L4",
+  "title": "Enchanted Forest",
+  "courseId": "CK",
+  "courseTitle": "CK",
+  "pageCount": 1,
+  "taskCount": 1,
+  "stateCount": 0,
+  "index": "/courses/CK/CK_M1L4/index.json",
+  "href": "/?course=CK&lesson=CK_M1L4",
+  "pages": [
+    {
+      "id": "CK_M1L4_TABLET_KINGDOM",
+      "pageId": "CK_M1L4_TABLET_KINGDOM",
+      "title": "Tablet Kingdom — Enchanted Forest",
+      "courseId": "CK",
+      "lessonId": "CK_M1L4",
+      "taskCount": 1,
+      "taskIds": [
+        "tablet-kingdom-phase-4"
+      ],
+      "stateCount": 0,
+      "href": "/?course=CK&lesson=CK_M1L4&page=CK_M1L4_TABLET_KINGDOM",
+      "activityType": "tablet-kingdom",
+      "phase": 4
+    }
+  ]
+}

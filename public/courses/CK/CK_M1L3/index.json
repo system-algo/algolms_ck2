@@ -1,0 +1,29 @@
+{
+  "id": "CK_M1L3",
+  "lessonId": "CK_M1L3",
+  "title": "Spider Cave",
+  "courseId": "CK",
+  "courseTitle": "CK",
+  "pageCount": 1,
+  "taskCount": 1,
+  "stateCount": 0,
+  "index": "/courses/CK/CK_M1L3/index.json",
+  "href": "/?course=CK&lesson=CK_M1L3",
+  "pages": [
+    {
+      "id": "CK_M1L3_TABLET_KINGDOM",
+      "pageId": "CK_M1L3_TABLET_KINGDOM",
+      "title": "Tablet Kingdom — Spider Cave",
+      "courseId": "CK",
+      "lessonId": "CK_M1L3",
+      "taskCount": 1,
+      "taskIds": [
+        "tablet-kingdom-phase-3"
+      ],
+      "stateCount": 0,
+      "href": "/?course=CK&lesson=CK_M1L3&page=CK_M1L3_TABLET_KINGDOM",
+      "activityType": "tablet-kingdom",
+      "phase": 3
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "CK_M2L3",
+  "lessonId": "CK_M2L3",
+  "title": "Find the Princess",
+  "courseId": "CK",
+  "courseTitle": "CK",
+  "pageCount": 1,
+  "taskCount": 1,
+  "stateCount": 0,
+  "index": "/courses/CK/CK_M2L3/index.json",
+  "href": "/?course=CK&lesson=CK_M2L3",
+  "pages": [
+    {
+      "id": "CK_M2L3_TABLET_KINGDOM",
+      "pageId": "CK_M2L3_TABLET_KINGDOM",
+      "title": "Tablet Kingdom — Find the Princess",
+      "courseId": "CK",
+      "lessonId": "CK_M2L3",
+      "taskCount": 1,
+      "taskIds": [
+        "tablet-kingdom-phase-8"
+      ],
+      "stateCount": 0,
+      "href": "/?course=CK&lesson=CK_M2L3&page=CK_M2L3_TABLET_KINGDOM",
+      "activityType": "tablet-kingdom",
+      "phase": 8
+    }
+  ]
+}

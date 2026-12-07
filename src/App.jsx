@@ -1,5 +1,7 @@
 import { getMainPlatformUrl } from './lib/authConfig';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import TabletKingdomPage from './pages/TabletKingdomPage.jsx';
+import { getTabletKingdomLesson } from './lib/tabletKingdom.js';
 import StudentHomeDashboard from './pages/StudentHomeDashboard.jsx';
 import TeacherDashboard from './pages/TeacherDashboard.jsx';
 import generatedPageRegistry from './generated-pages/registry.js';
@@ -106,6 +108,7 @@ const MAIN_LOGIN_URL = getMainPlatformUrl();
 
 const COURSE_MODULE_ORDER = {
   CK: [
+    'CK_M1L1', 'CK_M1L2', 'CK_M1L3', 'CK_M1L4', 'CK_M1L5', 'CK_M2L1', 'CK_M2L2', 'CK_M2L3',
     'CK_M3L1', 'CK_M3L2', 'CK_M3L3', 'CK_M3L4',
     'CK_M4L1', 'CK_M4L2', 'CK_M4L3', 'CK_M4L4',
     'CK_M5L1', 'CK_M5L2', 'CK_M5L3', 'CK_M5L4',
@@ -1259,6 +1262,11 @@ export default function App() {
         onOpenPage={openPage}
       />
     );
+  }
+
+  const tabletKingdomLesson = getTabletKingdomLesson(courseId, lessonId, pageId);
+  if (tabletKingdomLesson) {
+    return <TabletKingdomPage key={pageId} lesson={tabletKingdomLesson} role={role} onBackToCourse={backToDashboard} />;
   }
 
   if (GeneratedPage) {
