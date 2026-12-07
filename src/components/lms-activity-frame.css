@@ -241,8 +241,14 @@
   transition: all 0.2s ease;
 }
 
-.lms-frame__back-to-course:hover {
-  background: rgba(255, 255, 255, 0.3);
+/* Override the shell's inline base background only during interaction. */
+.lms-frame__back-to-course:hover,
+.lms-frame__back-to-course:focus-visible {
+  background: rgba(255, 255, 255, 0.3) !important;
+}
+.lms-frame__back-to-course:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
 }
 
 .lms-fab {
