@@ -76,9 +76,6 @@ export default function FillBlankTask(props) {
       })
     );
 
-    if (onNextTask) {
-      setTimeout(onNextTask, 1000);
-    }
   }
 
   function checkAnswer() {
