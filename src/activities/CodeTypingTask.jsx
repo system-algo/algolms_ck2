@@ -729,9 +729,6 @@ export default function CodeTypingTask({
         detail: { taskId: task?.id || task?.taskId },
       })
     );
-    if (onNextTask) {
-      setTimeout(onNextTask, 1000);
-    }
   }
 
   function check() {
