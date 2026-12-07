@@ -201,7 +201,4 @@ export function notifyTaskCompleted({
     })
     .catch(() => {});
 
-  if (onNextTask) {
-    setTimeout(onNextTask, 1200);
-  }
 }
