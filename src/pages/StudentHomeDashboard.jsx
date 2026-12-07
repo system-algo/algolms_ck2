@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { calculateActiveTaskCount, resolveActivityMapUrl } from '../lib/taskExtractors';
+import { getDisplayedTaskIds, getDisplayedPageProgress, resolveActivityMapUrl } from '../lib/taskExtractors';
 import customNames from '../config/mapping.json';
 import './StudentHomeDashboard.css';
 
@@ -284,15 +284,12 @@ export default function StudentHomeDashboard({
                   if (page.manualActivityMap) {
                     try {
                       const mapUrl = resolveActivityMapUrl(page.manualActivityMap);
-                      const mapRes = await fetch(mapUrl);
+                      const mapRes = await fetch(mapUrl, { cache: 'no-store' });
                       if (mapRes.ok) activityMapJson = await mapRes.json();
                     } catch {}
                   }
-                  const activeCount = calculateActiveTaskCount(manifestJson, activityMapJson);
-                  const taskIds = Array.isArray(manifestJson.tasks)
-                    ? manifestJson.tasks.map((t) => t.taskId || t.id).filter(Boolean)
-                    : [];
-                  return { ...page, taskCount: activeCount, taskIds };
+                  const taskIds = getDisplayedTaskIds(manifestJson, activityMapJson);
+                  return { ...page, taskCount: taskIds.length, taskIds };
                 } catch {
                   return page;
                 }
@@ -553,86 +550,49 @@ export default function StudentHomeDashboard({
   const activeModule = lessonsData[selectedModuleIndex] || lessonsData[0] || null;
   const activeLesson = activeModule?.lessons?.[selectedLessonIndex] || activeModule?.lessons?.[0] || null;
 
+  // Use the same exact set of visible task IDs for page DONE and module progress.
+  // Scope progress to CK2 (including CK asset-route aliases) and the current user.
+  const completedByPage = useMemo(() => {
+    const byPage = new Map();
+    for (const row of mergedProgress) {
+      const courseId = String(row.course_id || '').trim().toUpperCase();
+      if (!['CK', 'CK2'].includes(courseId) || !isCompletedRow(row)) continue;
+      const pageId = String(row.page_id || '').trim().toLowerCase();
+      const lessonId = String(row.lesson_id || '').trim().toLowerCase();
+      const taskId = String(row.task_id || '').trim();
+      if (!pageId || !lessonId || !taskId) continue;
+      const key = lessonId + '|' + pageId;
+      if (!byPage.has(key)) byPage.set(key, new Set());
+      byPage.get(key).add(taskId);
+    }
+    return byPage;
+  }, [mergedProgress]);
+
+  function getPageProgress(page, lessonId) {
+    const key = String(lessonId || page?.lessonId || '').trim().toLowerCase() + '|' + pageIdOf(page).toLowerCase();
+    // Do not infer completion from an unverified count while the manifest loads.
+    return getDisplayedPageProgress(page?.taskIds, completedByPage.get(key));
+  }
+
   const activeModuleProgress = useMemo(() => {
     if (!activeModule) return { percentage: 0, correctCount: 0, totalCount: 0 };
-    void localStorageVersion;
-
-    const pageIdsLower = new Set(
-      activeModule.lessons.flatMap((lesson) => lesson.pages.map((page) => pageIdOf(page).toLowerCase())).filter(Boolean)
-    );
-    const totalCount = activeModule.lessons.reduce(
-      (sum, lesson) =>
-        sum + lesson.pages.reduce((pageSum, page) => pageSum + Number(page.taskCount || 0), 0),
-      0
-    );
-    const completedTasks = new Set();
-
-    mergedProgress.forEach((row) => {
-      const pageId = String(row.page_id || '').trim().toLowerCase();
-      const taskId = String(row.task_id || '').trim();
-      if (isCompletedRow(row) && pageId && taskId && pageIdsLower.has(pageId)) {
-        completedTasks.add(`${pageId}|${taskId}`);
+    let totalCount = 0;
+    let correctCount = 0;
+    for (const lesson of activeModule.lessons) {
+      for (const page of lesson.pages) {
+        const progress = getPageProgress(page, lesson.id || lesson.lessonId);
+        totalCount += Array.isArray(page.taskIds) ? progress.totalCount : Number(page.taskCount || 0);
+        correctCount += progress.correctCount;
       }
-    });
-
+    }
     return {
-      percentage: totalCount
-        ? Math.min(100, Math.round((completedTasks.size / totalCount) * 100))
-        : 0,
-      correctCount: completedTasks.size,
+      percentage: totalCount ? Math.floor(100 * correctCount / totalCount) : 0,
+      correctCount,
       totalCount,
     };
-  }, [activeModule, mergedProgress, localStorageVersion]);
+  }, [activeModule, completedByPage]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const isPageCompleted = (page) => {
-    // localStorageVersion is read here to ensure this function re-evaluates
-    // whenever localStorage is updated (Supabase sync, page session writes, etc.)
-    void localStorageVersion;
-
-    const pageId = pageIdOf(page);
-    if (!pageId) return false;
-    const pageIdLower = pageId.toLowerCase();
-    const total = Number(page.taskCount || 0);
-
-    const completed = new Set();
-
-    // 1. Check mergedProgress (Supabase DB + current user's local v2 completions)
-    mergedProgress.forEach((row) => {
-      if (isCompletedRow(row)) {
-        const rowPageId = String(row.page_id || '').trim().toLowerCase();
-        const rowTaskId = String(row.task_id || '').trim();
-        if (rowPageId === pageIdLower && rowTaskId) {
-          completed.add(rowTaskId);
-        }
-      }
-    });
-
-    // 2. Direct check on current user's localStorage v2 keys if any
-    if (normalizedEmail) {
-      try {
-        const userPrefix = `lms-completed-tasks:v2:${normalizedEmail}:`;
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (!key || !key.startsWith(userPrefix)) continue;
-          const keyLower = key.toLowerCase();
-          if (keyLower.endsWith(`:${pageIdLower}`)) {
-            try {
-              const ids = JSON.parse(localStorage.getItem(key) || '[]');
-              if (Array.isArray(ids)) ids.forEach((tid) => completed.add(tid));
-            } catch {}
-          }
-        }
-      } catch {}
-    }
-
-    // 3. If page has specific taskIds attached from manifest
-    if (Array.isArray(page.taskIds) && page.taskIds.length > 0) {
-      return page.taskIds.every((tid) => completed.has(tid));
-    }
-
-    return total > 0 ? completed.size >= total : completed.size > 0;
-  };
+  const isPageCompleted = (page) => getPageProgress(page, page.lessonId || activeLesson?.id || activeLesson?.lessonId).isCompleted;
 
   const handleLaunchPage = (lesson, page) => {
     if (!lesson || lesson.isLocked === true || page?.isLocked === true) {
