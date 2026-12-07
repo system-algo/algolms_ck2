@@ -371,9 +371,6 @@ export default function SceneClassificationTask({
       })
       .catch(() => {});
 
-    if (onNextTask) {
-      setTimeout(onNextTask, 1200);
-    }
   }
 
   async function checkTask() {
