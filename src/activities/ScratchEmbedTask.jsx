@@ -141,7 +141,6 @@ export default function ScratchEmbedTask({
           detail: { taskId },
         }));
       }
-      if (onNextTask) setTimeout(onNextTask, 600);
     } catch (error) {
       console.error('[ScratchEmbedTask] Could not save CK2 submission:', error);
       setStatusText('Saved locally, but not synced. Please retry.');
