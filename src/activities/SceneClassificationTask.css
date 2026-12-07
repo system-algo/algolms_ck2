@@ -3,9 +3,9 @@
    ========================================================================== */
 
 .scene-classification-task {
-  width: min(980px, 100%);
+  width: 100%;
   margin: 0 auto;
-  padding: 8px 16px 28px;
+  padding: 0 0 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -86,8 +86,8 @@
 }
 
 .scene-classification-sprite-card {
-  width: 52px;
-  height: 52px;
+  width: 72px;
+  height: 72px;
   padding: 4px;
   border-radius: 6px;
   background: #ffffff;
@@ -119,8 +119,10 @@
 }
 
 .scene-classification-sprite-card img {
-  max-width: 44px;
-  max-height: 44px;
+  width: 100%;
+  height: 100%;
+  max-width: 62px;
+  max-height: 62px;
   object-fit: contain;
   display: block;
   pointer-events: none;
@@ -137,7 +139,7 @@
 /* Bottom 4 Scene Columns */
 .scene-classification-scenes-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   width: 100%;
   box-sizing: border-box;
@@ -164,7 +166,7 @@
 .scene-classification-scene-preview img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   pointer-events: none;
   user-select: none;
@@ -172,7 +174,7 @@
 
 /* Drop Box */
 .scene-classification-drop-box {
-  min-height: 170px;
+  min-height: 190px;
   background: #ffffff;
   border: 2px dashed #cbd5e1;
   border-radius: 8px;
@@ -222,15 +224,16 @@
 /* Placed Sprites inside Box */
 .scene-classification-placed-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   width: 100%;
   box-sizing: border-box;
 }
 
 .scene-classification-placed-card {
-  height: 48px;
-  padding: 3px;
+  min-width: 0;
+  height: clamp(64px, 6vw, 88px);
+  padding: 5px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
@@ -251,8 +254,10 @@
 }
 
 .scene-classification-placed-card img {
-  max-width: 40px;
-  max-height: 40px;
+  width: 100%;
+  height: 100%;
+  max-width: 78px;
+  max-height: 78px;
   object-fit: contain;
   display: block;
   pointer-events: none;
@@ -295,4 +300,23 @@
   .scene-classification-scenes-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Size the outer frame to the scene grid instead of leaving wide blank gutters. */
+.lms-frame__inner:has(.scene-classification-task) {
+  width: min(1200px, calc(100vw - 170px));
+}
+.lms-frame__content:has(> .scene-classification-task) {
+  padding: clamp(20px, 2.5vw, 32px);
+}
+@media (max-width: 900px) {
+  .lms-frame__inner:has(.scene-classification-task) {
+    width: calc(100% - 54px);
+    margin-left: 0;
+    margin-right: auto;
+  }
+}
+@media (max-width: 520px) {
+  .scene-classification-sprite-card { width: 60px; height: 60px; }
+  .scene-classification-sprite-card img { max-width: 50px; max-height: 50px; }
 }
