@@ -550,6 +550,9 @@ export default function GeneratedPageShell({
 
     const wasAlreadyCompleted = completedTaskIdsRef.current.includes(completedId);
     if (!wasAlreadyCompleted) {
+      // Claim completion synchronously: fetch tracking, DOM events and callbacks
+      // may all report the same successful submission before React re-renders.
+      completedTaskIdsRef.current = [...completedTaskIdsRef.current, completedId];
       setJustCompletedTaskId(completedId);
       setProgressJustIncreased(true);
       setProgressCelebrationKey((prev) => prev + 1);
@@ -573,11 +576,12 @@ export default function GeneratedPageShell({
         return nextIds;
       });
 
-      if (taskIndexRef.current < tasksRef.current.length - 1) {
+      if (getTaskId(tasksRef.current[taskIndexRef.current]) === completedId && taskIndexRef.current < tasksRef.current.length - 1) {
         if (autoTransitionTimerRef.current) {
           clearTimeout(autoTransitionTimerRef.current);
         }
         autoTransitionTimerRef.current = setTimeout(() => {
+          if (getTaskId(tasksRef.current[taskIndexRef.current]) !== completedId) return;
           setTaskIndex((prev) => Math.min(tasksRef.current.length - 1, prev + 1));
           setStateIndex(0);
         }, 1500);
