@@ -192,9 +192,6 @@ export default function YoutubeEmbedTask({
       );
     }
 
-    if (onNextTask) {
-      onNextTask();
-    }
   }
 
   function handleReset() {
