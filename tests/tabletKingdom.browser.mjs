@@ -1,0 +1,93 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true});
+const context=await browser.newContext();
+const host='http://127.0.0.1:4179/tests/tabletKingdom.qa.html';
+const emailA='qa-student-a@example.invalid',emailB='qa-student-b@example.invalid';
+const attempts=new Map(),completed=new Set();
+let failCompletion=true, completionCalls=0;
+await context.addInitScript(({email})=>{
+  if(location.hostname!=='127.0.0.1')return;
+  if(!sessionStorage.getItem('lms_student_email'))sessionStorage.setItem('lms_student_email',email);
+  sessionStorage.setItem('lms_access_token','qa.jwt.token');
+  sessionStorage.setItem('lms_backend_url','https://qa-backend.invalid');
+},{email:emailA});
+await context.route('https://qa-backend.invalid/**',async route=>{
+ const request=route.request(),url=new URL(request.url()),method=request.method();
+ const headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization, content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
+ const reply=(body,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
+ if(method==='OPTIONS')return route.fulfill({status:204,headers});
+ const body=method==='POST'?request.postDataJSON():null;
+ const user=body?.userId||url.searchParams.get('userId');
+ if(request.headers().authorization!=='Bearer qa.jwt.token')return reply({ok:false},401);
+ if(url.pathname==='/api/progress/page')return reply({ok:true,progress:completed.has(user)?[{task_id:'tablet-kingdom-phase-1',is_completed:true}]:[]});
+ if(url.pathname==='/api/activity-attempts'){
+   const items=attempts.get(user)||[];
+   if(method==='GET')return reply({ok:true,attempts:items});
+   assert.equal(body.courseId,'CK2');assert.equal(body.lessonId,'CK_M1L1');assert.equal(body.taskId,'tablet-kingdom-phase-1');
+   const attempt={id:items.length+1,submittedAnswer:body.answer};
+   items.push(attempt);attempts.set(user,items);return reply({ok:true,attempt},201);
+ }
+ if(url.pathname==='/api/activity-completions'){
+   completionCalls++;
+   if(failCompletion){failCompletion=false;return reply({ok:false},503);}
+   completed.add(user);return reply({ok:true,completion:{isCompleted:true,taskId:body.taskId}},201);
+ }
+ return reply({ok:false},404);
+});
+await context.route('https://game-kingdom.onrender.com/**',route=>route.fulfill({
+ contentType:'text/html',body:`<!doctype html><body><button id="round">Complete round</button><button id="wrong">Wrong phase</button><script>
+ let round=Number(new URLSearchParams(location.search).get('round'));
+ function emit(phase){parent.postMessage({type:'tablet-kingdom:complete',phase,round,phaseComplete:round===2,mastery:{stars:2,roundKey:'round-'+round,commandCount:10}},'*');}
+ document.getElementById('round').onclick=()=>{emit(1);round++;};
+ document.getElementById('wrong').onclick=()=>emit(2);
+ </script></body>`
+}));
+const page=await context.newPage();
+const game=()=>page.frameLocator('iframe[title^="Tablet Kingdom"]');
+const status=()=>page.locator('div[role="status"][aria-live="polite"]');
+async function waitText(text){await status().filter({hasText:text}).waitFor({timeout:10000});}
+async function switchAccount(email){await page.evaluate(email=>sessionStorage.setItem('lms_student_email',email),email);await page.reload();}
+try{
+ await page.goto(host);
+ await game().locator('#wrong').click();
+ await page.waitForTimeout(150);
+ assert.equal(attempts.size,0);
+ await game().locator('#round').click();
+ await waitText('Round 1 completed');
+ assert.equal(attempts.size,0);
+ await page.reload();
+ await waitText('Resuming round 2');
+ assert.match(await page.locator('iframe[title^="Tablet Kingdom"]').getAttribute('src'),/round=2$/);
+ await switchAccount(emailB);
+ await game().locator('#round').waitFor();
+ assert.match(await page.locator('iframe[title^="Tablet Kingdom"]').getAttribute('src'),/round=1$/);
+ await switchAccount(emailA);
+ await waitText('Resuming round 2');
+ await game().locator('#round').click();
+ await waitText('progress could not be saved');
+ assert.equal(attempts.get(emailA).length,1);
+ assert.equal(completed.has(emailA),false);
+ await page.reload();
+ await waitText('Save your progress');
+ await page.getByRole('button',{name:'Retry save'}).click();
+ await waitText('Completed');
+ assert.equal(attempts.get(emailA).length,1);
+ assert.equal(completed.has(emailA),true);
+ assert.equal(completed.has(emailB),false);
+ assert.equal(attempts.get(emailA)[0].submittedAnswer.rounds.length,2);
+ await page.reload();
+ await waitText('Completed');
+ await game().locator('#round').click();
+ await game().locator('#round').click();
+ await page.waitForTimeout(150);
+ assert.equal(attempts.get(emailA).length,1);
+ assert.equal(completionCalls,2);
+ await page.goto(host+'?role=teacher');
+ await game().locator('#round').click();
+ await game().locator('#round').click();
+ await page.waitForTimeout(150);
+ assert.equal(completionCalls,2);
+ assert.equal(attempts.size,1);
+ console.log('PASS: real Chromium component + cross-origin iframe messaging; resume, wrong phase, account isolation, retry, replay, teacher preview.');
+}finally{await browser.close();}
