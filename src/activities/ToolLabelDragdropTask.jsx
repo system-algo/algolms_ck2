@@ -185,9 +185,6 @@ export default function ToolLabelDragdropTask({
       })
     );
 
-    if (onNextTask) {
-      setTimeout(onNextTask, 1000);
-    }
   }
 
   function checkAnswer() {
