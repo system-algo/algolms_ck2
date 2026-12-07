@@ -77,3 +77,33 @@ export function acceptRoundMessage(event, frameWindow, phase, rounds) {
     hintsUsed:Number(d.mastery.hintsUsed)||0});
   return {rounds:updated, complete:d.phaseComplete && updated.size === d.round};
 }
+
+// Checkpoints are a same-tab recovery aid, not a replacement for LMS cloud completion.
+// Never read anonymous or another student's checkpoint.
+export function checkpointKey(email, phase) {
+  const identity = String(email || '').trim().toLowerCase();
+  return identity && Number.isInteger(phase) && phase >= 1 && phase <= 8
+    ? 'ck2:tablet-kingdom:checkpoint:v1:' + encodeURIComponent(identity) + ':' + phase : null;
+}
+export function loadCheckpoint(storage, email, phase) {
+  const key = checkpointKey(email, phase);
+  if (!key) return null;
+  try {
+    const data = JSON.parse(storage.getItem(key) || 'null');
+    if (!data || typeof data.runId !== 'string' || !data.runId || !Array.isArray(data.rounds) ||
+        data.rounds.length > 100 || typeof data.finished !== 'boolean') return null;
+    if (!data.rounds.every((round,i) => round?.round === i+1 && Number.isInteger(round.stars) && round.stars >= 1 && round.stars <= 3)) return null;
+    if (data.finished && !data.rounds.length) return null;
+    return {...data, attemptSaved: data.finished && data.attemptSaved === true};
+  } catch { return null; }
+}
+export function saveCheckpoint(storage,email,phase,data) {
+  const key=checkpointKey(email,phase); if (!key) return false;
+  try { storage.setItem(key,JSON.stringify(data));return true; } catch { return false; }
+}
+export function clearCheckpoint(storage,email,phase) {
+  const key=checkpointKey(email,phase);if(key)try{storage.removeItem(key);}catch{}
+}
+export function nextResumeRound(checkpoint) {
+  return checkpoint && !checkpoint.finished ? checkpoint.rounds.length+1 : 1;
+}

@@ -1,73 +1,125 @@
 import { useEffect, useRef, useState } from 'react';
 import TopNavigation from '../components/TopNavigation.jsx';
 import { buildAuthenticatedActivityAttempt } from '../lib/ck2BackendAttempt.js';
-import { TABLET_KINGDOM_ORIGIN, acceptRoundMessage } from '../lib/tabletKingdom.js';
+import { TABLET_KINGDOM_ORIGIN, acceptRoundMessage, loadCheckpoint, saveCheckpoint, clearCheckpoint, nextResumeRound } from '../lib/tabletKingdom.js';
 
 const read = key => sessionStorage.getItem(key) || localStorage.getItem(key) || '';
 const isCompleted = row => row?.is_completed === true || ['completed','correct','passed','done'].includes(String(row?.status || '').toLowerCase());
+const backend = () => String(import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || read('lms_backend_url')).trim().replace(/\/+$/,'');
+const emailNow = () => read('lms_student_email').trim().toLowerCase();
+const newRun = () => ({runId:crypto.randomUUID(),rounds:[],finished:false,attemptSaved:false});
 
 export default function TabletKingdomPage({lesson, role, onBackToCourse}) {
-  const {phase, lessonId, pageId, taskId, title} = lesson;
-  const preview = role !== 'student';
-  const frame = useRef(null);
-  const rounds = useRef(new Map());
-  const finished = useRef(false);
-  const saving = useRef(false);
-  const doneRef = useRef(false);
-  const mounted = useRef(true);
-  const identity = useRef(read('lms_student_email').trim().toLowerCase());
-  const [done,setDone] = useState(false);
-  const [status,setStatus] = useState(preview ? 'Teacher preview — progress is not recorded.' : '');
-  const [canRetry,setCanRetry] = useState(false);
+  const {phase,lessonId,pageId,taskId,title}=lesson;
+  const preview=role!=='student';
+  const frame=useRef(null);
+  const identity=useRef(emailNow());
+  const checkpoint=useRef(null);
+  const saving=useRef(false);
+  const doneRef=useRef(false);
+  const mounted=useRef(true);
+  const [done,setDone]=useState(false);
+  const [status,setStatus]=useState(preview?'Teacher preview — progress is not recorded.':'Checking lesson progress…');
+  const [canRetry,setCanRetry]=useState(false);
+  const [startRound,setStartRound]=useState(preview?1:null);
+  const [retryLoad,setRetryLoad]=useState(0);
 
-  useEffect(() => {
-    mounted.current = true;
-    if (preview) return () => {mounted.current = false;};
-    const url = read('lms_supabase_url').replace(/\/+$/, '');
-    const key = read('lms_supabase_key');
-    const token = read('lms_access_token');
-    if (url && key && token && identity.current) {
-      const filters = new URLSearchParams({user_id:'eq.'+identity.current,course_id:'eq.CK2',lesson_id:'eq.'+lessonId,page_id:'eq.'+pageId,task_id:'eq.'+taskId,select:'status,is_completed'});
-      fetch(url+'/rest/v1/activity_progress?'+filters,{headers:{apikey:key,Authorization:'Bearer '+token}})
-        .then(res => {if(!res.ok) throw Error('Progress lookup failed');return res.json();})
-        .then(rows => {if(mounted.current && Array.isArray(rows) && rows.some(isCompleted)){doneRef.current=true;setDone(true);setStatus('Completed — you can replay the game.');}})
-        .catch(()=>{});
-    }
-    return () => {mounted.current=false;};
-  }, [lessonId,pageId,taskId,preview]);
-
-  async function saveCompletion() {
-    if (preview || !finished.current || saving.current || doneRef.current) return;
-    saving.current=true;setCanRetry(false);setStatus('Saving your lesson progress…');
-    try {
-      const email=read('lms_student_email').trim().toLowerCase();
-      if (!email || email !== identity.current) throw Error('Student session changed');
-      const base=String(import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || read('lms_backend_url')).trim().replace(/\/+$/,'');
-      if (!base) throw Error('LMS backend URL is not configured');
-      const {headers,payload}=buildAuthenticatedActivityAttempt({
-        studentEmail:email,accessToken:read('lms_access_token'),courseId:'CK',lessonId,pageId,taskId,
-        activityType:'tablet-kingdom',answer:{phase,rounds:[...rounds.current.values()],completed:true}
-      });
-      const attempt=await fetch(base+'/api/activity-attempts',{method:'POST',headers,body:JSON.stringify(payload)});
-      if(!attempt.ok || (await attempt.json())?.ok !== true) throw Error('Attempt not saved');
-      const completion=await fetch(base+'/api/activity-completions',{method:'POST',headers,body:JSON.stringify({...payload,completionType:'submitted'})});
-      if(!completion.ok || (await completion.json())?.ok !== true) throw Error('Completion not saved');
-      doneRef.current=true;
-      if(mounted.current){setDone(true);setStatus('Completed!');}
-    } catch(error) {
-      console.warn('[Tablet Kingdom] Unable to save phase completion',error);
-      if(mounted.current){setStatus('Game completed, but LMS progress could not be saved. Please retry.');setCanRetry(true);}
-    } finally {saving.current=false;}
+  function auth(answer={}) {
+    const email=emailNow();
+    if (!email || email!==identity.current) throw Error('Student session changed');
+    if (!backend()) throw Error('LMS backend URL is not configured');
+    return buildAuthenticatedActivityAttempt({studentEmail:email,accessToken:read('lms_access_token'),
+      courseId:'CK',lessonId,pageId,taskId,activityType:'tablet-kingdom',answer});
+  }
+  function query(payload) {
+    return new URLSearchParams({sessionId:payload.sessionId,userId:payload.userId,courseId:payload.courseId,lessonId,pageId,taskId});
+  }
+  function remember(data) {
+    checkpoint.current=data;
+    if(!preview && emailNow()===identity.current) saveCheckpoint(sessionStorage,identity.current,phase,data);
+  }
+  function confirmDone() {
+    if (emailNow()!==identity.current) return;
+    doneRef.current=true;
+    clearCheckpoint(sessionStorage,identity.current,phase);
+    if(mounted.current){setDone(true);setCanRetry(false);setStatus('Completed — you can replay the game.');}
   }
 
   useEffect(()=>{
-    if(preview) return;
+    mounted.current=true;
+    let cancelled=false;
+    if(preview) return()=>{mounted.current=false;};
+    async function hydrate(){
+      try {
+        const {headers,payload}=auth();
+        const response=await fetch(backend()+'/api/progress/page?'+query(payload),{headers,cache:'no-store'});
+        if(!response.ok) throw Error('Progress lookup failed');
+        const data=await response.json();
+        if(data?.ok!==true || !Array.isArray(data.progress))throw Error('Invalid progress response');
+        if(cancelled || emailNow()!==identity.current)return;
+        if(data.progress.some(row=>row.task_id===taskId && isCompleted(row))){
+          confirmDone();setStartRound(1);return;
+        }
+        const saved=loadCheckpoint(sessionStorage,identity.current,phase);
+        checkpoint.current=saved || newRun();
+        if(saved?.finished){
+          setStatus('Game completed. Save your progress to the LMS.');
+          setCanRetry(true);
+          // Do not reload the game while a finished checkpoint is awaiting persistence.
+          setStartRound(0);
+        } else {
+          setStartRound(nextResumeRound(saved));
+          setStatus(saved?.rounds.length?'Resuming round '+nextResumeRound(saved):'');
+        }
+      }catch(error){
+        if(!cancelled){setStatus('Could not verify LMS progress. Please retry.');setStartRound(null);}
+      }
+    }
+    void hydrate();
+    return()=>{cancelled=true;mounted.current=false;};
+  },[phase,lessonId,pageId,taskId,preview,retryLoad]);
+
+  async function saveCompletion(){
+    const state=checkpoint.current;
+    if(preview || !state?.finished || saving.current || doneRef.current)return;
+    saving.current=true;setCanRetry(false);setStatus('Saving your lesson progress…');
+    try {
+      const {headers,payload}=auth({phase,runId:state.runId,rounds:state.rounds,completed:true});
+      if(!state.attemptSaved){
+        // A retry following a lost response must not create another attempt for this run.
+        const prior=await fetch(backend()+'/api/activity-attempts?'+query(payload),{headers,cache:'no-store'});
+        if(!prior.ok)throw Error('Attempt lookup failed');
+        const records=await prior.json();
+        if(records?.ok!==true || !Array.isArray(records.attempts))throw Error('Invalid attempt lookup');
+        if(!records.attempts.some(attempt=>(attempt.submittedAnswer || attempt.answer)?.runId===state.runId)){
+          const response=await fetch(backend()+'/api/activity-attempts',{method:'POST',headers,body:JSON.stringify(payload)});
+          const data=await response.json();
+          if(!response.ok || data?.ok!==true || !data.attempt?.id)throw Error('Attempt not saved');
+        }
+        remember({...state,attemptSaved:true});
+      }
+      // Recheck the session before any second write.
+      auth();
+      const response=await fetch(backend()+'/api/activity-completions',{method:'POST',headers,body:JSON.stringify({...payload,completionType:'completed',metadata:{phase,runId:state.runId,rounds:state.rounds}})});
+      const data=await response.json();
+      if(!response.ok || data?.ok!==true || data.completion?.isCompleted!==true || data.completion?.taskId!==taskId)throw Error('Completion not confirmed');
+      confirmDone();
+      if(mounted.current)setStartRound(value=>value===0?1:value);
+    }catch(error){
+      console.warn('[Tablet Kingdom] Unable to save phase completion',error);
+      if(mounted.current){setStatus('Game completed, but LMS progress could not be saved. Please retry.');setCanRetry(true);}
+    }finally{saving.current=false;}
+  }
+
+  useEffect(()=>{
+    if(preview)return;
     const onMessage=event=>{
-      if (doneRef.current || finished.current) return;
-      const result=acceptRoundMessage(event,frame.current?.contentWindow,phase,rounds.current);
+      const state=checkpoint.current;
+      if(!state || emailNow()!==identity.current || doneRef.current || state.finished)return;
+      const result=acceptRoundMessage(event,frame.current?.contentWindow,phase,new Map(state.rounds.map(r=>[r.round,r])));
       if(!result)return;
-      rounds.current=result.rounds;
-      if(result.complete){finished.current=true;void saveCompletion();}
+      remember({...state,rounds:[...result.rounds.values()],finished:result.complete});
+      if(result.complete)void saveCompletion();
       else setStatus('Round '+event.data.round+' completed');
     };
     window.addEventListener('message',onMessage);
@@ -83,12 +135,13 @@ export default function TabletKingdomPage({lesson, role, onBackToCourse}) {
       <section style={{maxWidth:1440,margin:'0 auto',padding:'12px 16px 20px'}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',marginBottom:10}}>
           <button type="button" onClick={()=>onBackToCourse(lessonId)} style={{padding:'10px 16px',border:0,borderRadius:10,background:'#e5e0ed',cursor:'pointer',fontWeight:700}}>← Back to course</button>
-          <div role="status" aria-live="polite">{status} {canRetry && <button type="button" onClick={saveCompletion}>Retry save</button>}</div>
+          <div role="status" aria-live="polite">{status} {canRetry && <button type="button" onClick={saveCompletion}>Retry save</button>}
+            {startRound===null && status.startsWith('Could not') && <button type="button" onClick={()=>{setStatus('Checking lesson progress…');setRetryLoad(n=>n+1);}}>Retry</button>}</div>
         </div>
-        <iframe ref={frame} title={'Tablet Kingdom — '+title}
-          src={TABLET_KINGDOM_ORIGIN+'/?embed=1&phase='+phase}
+        {startRound>0 && <iframe ref={frame} title={'Tablet Kingdom — '+title}
+          src={TABLET_KINGDOM_ORIGIN+'/?embed=1&lms=1&phase='+phase+'&round='+startRound}
           sandbox="allow-scripts allow-same-origin" allow="autoplay; fullscreen" allowFullScreen
-          referrerPolicy="no-referrer" style={{display:'block',width:'100%',height:'max(560px, calc(100dvh - 150px))',border:0,borderRadius:16,background:'#fff'}} />
+          referrerPolicy="no-referrer" style={{display:'block',width:'100%',height:'max(560px, calc(100dvh - 150px))',border:0,borderRadius:16,background:'#fff'}} />}
       </section>
     </main>
   );
