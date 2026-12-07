@@ -2,7 +2,7 @@ name: Tablet Kingdom integration checks
 on:
   pull_request:
   push:
-    branches: [feat/tablet-kingdom-lessons-1-8]
+    branches: [feat/tablet-kingdom-lessons-1-8, fix/tablet-kingdom-floating-back]
 permissions:
   contents: read
 jobs:

@@ -49,7 +49,17 @@ const status=()=>page.locator('div[role="status"][aria-live="polite"]');
 async function waitText(text){await status().filter({hasText:text}).waitFor({timeout:10000});}
 async function switchAccount(email){await page.evaluate(email=>sessionStorage.setItem('lms_student_email',email),email);await page.reload();}
 try{
+ await page.setViewportSize({width:1536,height:864});
  await page.goto(host);
+ const back=page.getByRole('button',{name:'Back to course'});
+ await back.waitFor();
+ await page.locator('iframe[title^="Tablet Kingdom"]').waitFor();
+ assert.equal(await back.evaluate(el=>getComputedStyle(el.parentElement).position),'fixed');
+ assert.equal(await page.locator('.lms-topbar').getByText('CK',{exact:true}).count(),1);
+ const box=await back.boundingBox(), iframeBox=await page.locator('iframe[title^="Tablet Kingdom"]').boundingBox();
+ assert.ok(box.y+box.height>=840 && box.y+box.height<=864,'Back must float near viewport bottom');
+ assert.ok(iframeBox.y+iframeBox.height<=box.y,'Back must not obscure game');
+ await back.hover();
  await game().locator('#wrong').click();
  await page.waitForTimeout(150);
  assert.equal(attempts.size,0);
