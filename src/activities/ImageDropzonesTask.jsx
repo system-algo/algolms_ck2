@@ -599,9 +599,6 @@ export default function ImageDropzonesTask({
       })
       .catch(() => {});
 
-    if (onNextTask) {
-      setTimeout(onNextTask, 1200);
-    }
   }
 
   async function checkTask() {
