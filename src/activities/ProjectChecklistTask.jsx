@@ -327,7 +327,6 @@ export default function ProjectChecklistTask({
         );
       }
       setStatus('Saved.');
-      if (!isAlreadyDone && onNextTask) setTimeout(onNextTask, 600);
     } catch (error) {
       console.error('[ProjectChecklistTask] Backend save failed:', error);
       setStatus('Saved locally only. Could not sync your submission. Please retry.');
