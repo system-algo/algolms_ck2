@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import TopNavigation from '../components/TopNavigation.jsx';
+import './tablet-kingdom.css';
 import { buildAuthenticatedActivityAttempt } from '../lib/ck2BackendAttempt.js';
 import { TABLET_KINGDOM_ORIGIN, acceptRoundMessage, loadCheckpoint, saveCheckpoint, clearCheckpoint, nextResumeRound } from '../lib/tabletKingdom.js';
 
@@ -127,22 +128,29 @@ export default function TabletKingdomPage({lesson, role, onBackToCourse}) {
   },[phase,preview]);
 
   return (
-    <main style={{minHeight:'100dvh',background:'#f7f3ff'}}>
-      <TopNavigation courseId="CK" courseTitle="Coding Knight" lessonId={lessonId} pageId={pageId}
+    <main className="tablet-kingdom-page">
+      <TopNavigation courseId="CK" courseTitle="CK" lessonId={lessonId} pageId={pageId}
         lessonTitle={title} pageTitle="Tablet Kingdom" tasks={[{id:taskId,title:'Tablet Kingdom'}]}
         currentTaskIndex={0} completedTaskIds={done?[taskId]:[]} completedTaskCount={done?1:0}
         totalTaskCount={1} lessonProgressPercent={done?100:0} onBackToCatalog={()=>onBackToCourse(lessonId)} />
-      <section style={{maxWidth:1440,margin:'0 auto',padding:'12px 16px 20px'}}>
-        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',marginBottom:10}}>
-          <button type="button" onClick={()=>onBackToCourse(lessonId)} style={{padding:'10px 16px',border:0,borderRadius:10,background:'#e5e0ed',cursor:'pointer',fontWeight:700}}>← Back to course</button>
-          <div role="status" aria-live="polite">{status} {canRetry && <button type="button" onClick={saveCompletion}>Retry save</button>}
-            {startRound===null && status.startsWith('Could not') && <button type="button" onClick={()=>{setStatus('Checking lesson progress…');setRetryLoad(n=>n+1);}}>Retry</button>}</div>
-        </div>
+      <section className="tablet-kingdom-content">
         {startRound>0 && <iframe ref={frame} title={'Tablet Kingdom — '+title}
           src={TABLET_KINGDOM_ORIGIN+'/?embed=1&lms=1&phase='+phase+'&round='+startRound}
           sandbox="allow-scripts allow-same-origin" allow="autoplay; fullscreen" allowFullScreen
-          referrerPolicy="no-referrer" style={{display:'block',width:'100%',height:'max(560px, calc(100dvh - 150px))',border:0,borderRadius:16,background:'#fff'}} />}
+          referrerPolicy="no-referrer" className="tablet-kingdom-iframe" />}
       </section>
+      <footer className="tablet-kingdom-floating-controls">
+        <button type="button" className="tablet-kingdom-back" onClick={()=>onBackToCourse(lessonId)} title="Back to course">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5m7 7-7-7 7-7"/>
+          </svg>
+          Back to course
+        </button>
+        <div className={'tablet-kingdom-status'+(done?' is-done':'')} role="status" aria-live="polite">
+          {status} {canRetry && <button type="button" onClick={saveCompletion}>Retry save</button>}
+          {startRound===null && status.startsWith('Could not') && <button type="button" onClick={()=>{setStatus('Checking lesson progress…');setRetryLoad(n=>n+1);}}>Retry</button>}
+        </div>
+      </footer>
     </main>
   );
 }
