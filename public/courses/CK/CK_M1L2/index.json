@@ -1,0 +1,29 @@
+{
+  "id": "CK_M1L2",
+  "lessonId": "CK_M1L2",
+  "title": "Color the Kingdom",
+  "courseId": "CK",
+  "courseTitle": "CK",
+  "pageCount": 1,
+  "taskCount": 1,
+  "stateCount": 0,
+  "index": "/courses/CK/CK_M1L2/index.json",
+  "href": "/?course=CK&lesson=CK_M1L2",
+  "pages": [
+    {
+      "id": "CK_M1L2_TABLET_KINGDOM",
+      "pageId": "CK_M1L2_TABLET_KINGDOM",
+      "title": "Tablet Kingdom — Color the Kingdom",
+      "courseId": "CK",
+      "lessonId": "CK_M1L2",
+      "taskCount": 1,
+      "taskIds": [
+        "tablet-kingdom-phase-2"
+      ],
+      "stateCount": 0,
+      "href": "/?course=CK&lesson=CK_M1L2&page=CK_M1L2_TABLET_KINGDOM",
+      "activityType": "tablet-kingdom",
+      "phase": 2
+    }
+  ]
+}
