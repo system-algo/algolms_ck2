@@ -495,7 +495,9 @@ export default function App() {
         'supabaseUrl',
         'supabaseKey',
         'accessToken',
-        'backendUrl'
+        'backendUrl',
+        'platformOrigin',
+        'portal'
       ];
       
       let hasRemoved = false;
@@ -514,7 +516,8 @@ export default function App() {
           '//' +
           window.location.host +
           window.location.pathname +
-          (newSearch ? '?' + newSearch : '');
+          (newSearch ? '?' + newSearch : '') +
+          window.location.hash;
 
         window.history.replaceState(
           {

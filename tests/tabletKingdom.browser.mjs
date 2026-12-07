@@ -107,4 +107,24 @@ try{
  assert.equal(completionCalls,2);
  assert.equal(attempts.size,1);
  console.log('PASS: real Chromium component + cross-origin iframe messaging; resume, wrong phase, account isolation, retry, replay, teacher preview.');
+ // Exercise the actual App, not just the standalone game component harness.
+ const appPage=await context.newPage();
+ const origin='https://learn.algo.edu.vn';
+ const appBase='http://127.0.0.1:4179/';
+ await appPage.goto(appBase+'?platformOrigin='+encodeURIComponent(origin),{waitUntil:'domcontentloaded'});
+ await appPage.waitForFunction(()=>!new URLSearchParams(location.search).has('platformOrigin'));
+ assert.equal(new URL(appPage.url()).search,'');
+ assert.equal(await appPage.evaluate(()=>sessionStorage.getItem('lms_platform_origin')),origin);
+ await appPage.reload({waitUntil:'domcontentloaded'});
+ await appPage.waitForFunction(()=>sessionStorage.getItem('lms_platform_origin')==='https://learn.algo.edu.vn');
+ await appPage.goto(appBase+'?course=CK&lesson=CK_M1L1&page=CK-M1L1_1&portal='+encodeURIComponent(origin)+'#test',{waitUntil:'domcontentloaded'});
+ await appPage.waitForFunction(()=>!new URLSearchParams(location.search).has('portal'));
+ const clean=new URL(appPage.url());
+ assert.equal(clean.searchParams.get('course'),'CK');
+ assert.equal(clean.searchParams.get('lesson'),'CK_M1L1');
+ assert.equal(clean.searchParams.get('page'),'CK-M1L1_1');
+ assert.equal(clean.hash,'#test');
+ assert.equal(await appPage.evaluate(()=>sessionStorage.getItem('lms_platform_origin')),origin);
+ await appPage.close();
+ console.log('PASS: actual App strips platformOrigin and portal, preserves routing and hash, retains tab-scoped origin after reload.');
 }finally{await browser.close();}
