@@ -407,9 +407,6 @@ export default function SequenceOrderTask({
       onTaskComplete(completionPayload);
     }
 
-    if (onNextTask) {
-      setTimeout(onNextTask, 1200);
-    }
   }
 
   async function submitAttemptToBackend(submittedOrder) {
