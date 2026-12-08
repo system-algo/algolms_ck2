@@ -550,3 +550,93 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.lms-frame {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Unified Task Typography Across All Activity Types */
+.lms-frame h1,
+.lms-frame .mcq-question-title,
+.lms-frame .fill-blank-title,
+.lms-frame .matching-rule-header h1,
+.lms-frame .sequence-order-side-content h1,
+.lms-frame .idea-list-title-row h1,
+.lms-frame .category-dragdrop-title,
+.lms-frame .lsu-main h1 {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  line-height: 1.35 !important;
+}
+
+.lms-frame h2,
+.lms-frame .mcq-side-title,
+.lms-frame .category-dragdrop-part-title {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  line-height: 1.35 !important;
+}
+
+.lms-frame .mcq-question-prompt,
+.lms-frame .fill-blank-question,
+.lms-frame .matching-rule-header p,
+.lms-frame .sequence-order-side-content p,
+.lms-frame .category-dragdrop-helper,
+.lms-frame .idea-list-header p {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.55 !important;
+}
+
+.lms-frame .lsu-main p {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  line-height: 1.6 !important;
+}
+
+.lms-frame .mcq-side-description,
+.lms-frame .mcq-question-html {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 1.6 !important;
+}
+
+.lms-frame .fill-blank-text {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+}
+
+/* Shared task badge and feedback typography (layout remains course-specific). */
+.lms-frame .fill-blank-info {
+  font-family: inherit;
+}
+
+.lms-frame .lms-activity-feedback,
+.lms-frame .activity-feedback-banner,
+.lms-frame .mcq-feedback-content {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.lms-frame .lms-activity-feedback-content strong,
+.lms-frame .activity-feedback-banner-content strong,
+.lms-frame .mcq-feedback-content strong {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+}
+
+.lms-frame .lms-activity-feedback-content p,
+.lms-frame .activity-feedback-banner-content p,
+.lms-frame .mcq-feedback-content p {
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+}
