@@ -2837,7 +2837,7 @@
   box-shadow:
     0 7px 17px rgba(91, 34, 167, 0.29),
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 950;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -2900,9 +2900,9 @@
   max-width: 420px;
   overflow: hidden;
   color: #ffffff;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 950;
-  line-height: 1.25;
+  line-height: 1.1;
   text-overflow: ellipsis;
   white-space: normal;
   word-break: break-word;
@@ -3774,7 +3774,7 @@
   align-self: center;
   min-height: 0;
   margin: 0;
-  line-height: 1.25;
+  line-height: 1;
 }
 
 .lms-topbar__progress-slot {
@@ -4110,7 +4110,7 @@
   white-space: normal !important;
   word-break: break-word !important;
   align-self: center !important;
-  line-height: 1.25 !important;
+  line-height: 1 !important;
   max-width: 420px !important;
 }
 
