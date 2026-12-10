@@ -6,16 +6,7 @@ import { getUniqueImages, loadLocalTaskState, saveLocalTaskState, cleanActivityT
 import { buildAuthenticatedActivityAttempt } from '../lib/ck2BackendAttempt.js';
 import { classifyMatchingAttempt, getWrongMatchingPairIds } from '../lib/ck2MatchingGrade.js';
 
-const DEFAULT_COLORS = [
-  '#22c55e',
-  '#22c55e',
-  '#22c55e',
-  '#f472e9',
-  '#f97316',
-  '#22c55e',
-  '#3b82f6',
-  '#ef4444',
-];
+const CONNECTION_COLOR = '#22c55e';
 
 function normalizeText(value) {
   return String(value || '').replace(/\s+/g, ' ').trim();
@@ -145,9 +136,8 @@ function getMatchingData(task, state) {
   };
 }
 
-function getConnectionColor(leftItems, leftId) {
-  const index = leftItems.findIndex((item) => item.id === leftId);
-  return DEFAULT_COLORS[Math.max(0, index) % DEFAULT_COLORS.length];
+function getConnectionColor() {
+  return CONNECTION_COLOR;
 }
 
 function invertConnections(connections) {
