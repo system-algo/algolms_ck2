@@ -2,6 +2,7 @@ import { activityInstruction } from '../lib/taskExtractors.js';
 import { useEffect, useMemo, useState } from 'react';
 import './McqCheckboxTask.css';
 import LmsActivityFrame from '../components/LmsActivityFrame.jsx';
+import { resolveCkCourseCode } from '../lib/ckEnrollment.js';
 import { buildAuthenticatedActivityAttempt } from '../lib/ck2BackendAttempt.js';
 import {
   getMcqData,
@@ -12,7 +13,8 @@ import {
   isBoilerplateTitle,
 } from '../lib/taskExtractors.js';
 
-const API_BASE_URL = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const readLms = key => sessionStorage.getItem(key) || localStorage.getItem(key) || '';
+const getApiBase = () => String(readLms('lms_backend_url') || import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 const SESSION_STORAGE_KEY = 'algolms_session_id';
 
 function normalizeText(value) {
@@ -551,9 +553,8 @@ async function submitMcqAttempt({
   selected,
   options,
 }) {
-  if (!API_BASE_URL) {
-    return null;
-  }
+  const apiBase = getApiBase();
+  if (!apiBase) throw new Error('LMS backend URL is not configured.');
 
   const taskId = getTaskId(task);
   const { courseId, lessonId, pageId } = getRuntimeIds(pageInstance);
@@ -570,6 +571,9 @@ async function submitMcqAttempt({
   const accessToken =
     sessionStorage.getItem('lms_access_token') ||
     localStorage.getItem('lms_access_token') || '';
+  const classroomRef = readLms('lms_course_id');
+  const verifiedCourse = await resolveCkCourseCode({supabaseUrl:readLms('lms_supabase_url'),supabaseKey:readLms('lms_supabase_key'),accessToken,email:studentEmail.trim().toLowerCase(),classroomRef});
+  if (readLms('lms_student_email') !== studentEmail || readLms('lms_course_id') !== classroomRef || readLms('lms_access_token') !== accessToken) throw new Error('LMS session changed.');
   const { headers, payload: attemptPayload } = buildAuthenticatedActivityAttempt({
     studentEmail,
     accessToken,
@@ -580,7 +584,8 @@ async function submitMcqAttempt({
     activityType: 'mcq-checkbox',
     answer: { selectedOptionIds },
   });
-  const response = await fetch(`${API_BASE_URL}/api/activity-attempts`, {
+  attemptPayload.courseId = verifiedCourse;
+  const response = await fetch(`${apiBase}/api/activity-attempts`, {
     method: 'POST',
     headers,
     body: JSON.stringify(attemptPayload),
@@ -589,9 +594,10 @@ async function submitMcqAttempt({
   const payload = await response.json().catch(() => null);
 
   if (!response.ok || !payload?.ok) {
-    throw new Error(payload?.error?.message || 'Could not submit answer.');
+    throw new Error(`Could not submit answer (HTTP ${response.status}).`);
   }
 
+  if (readLms('lms_student_email') !== studentEmail || readLms('lms_course_id') !== classroomRef || readLms('lms_access_token') !== accessToken) throw new Error('LMS session changed.');
   return payload;
 }
 
@@ -601,6 +607,7 @@ export default function McqCheckboxTask({
   onPrevTask,
   onNextTask,
   isTaskDone,
+  onTaskCompleted,
 }) {
   const taskId = getTaskId(task);
   const rawData = useMemo(() => getMcqData(task), [task]);
@@ -657,7 +664,7 @@ export default function McqCheckboxTask({
 
   const [status, setStatus] = useState(() => {
     const saved = loadLocalTaskState(taskId, null);
-    return saved?.status || '';
+    return '';
   });
 
   useEffect(() => {
@@ -666,9 +673,7 @@ export default function McqCheckboxTask({
     if (saved?.selected) {
       setSelected(saved.selected);
     }
-    if (saved?.status) {
-      setStatus(saved.status);
-    }
+    setStatus('');
   }, [taskId]);
 
   useEffect(() => {
@@ -692,96 +697,31 @@ export default function McqCheckboxTask({
     setSelected([choiceKey]);
   }
 
-  function checkAnswerLocally() {
-    if (!data.correctChoices.length) {
-      return 'Answer saved locally. No answer key found in this ZIP.';
-    }
-
-    const selectedKey = [...selected].sort().join('|');
-    const correctKey = getCorrectKeys(data.correctChoices, data.options).sort().join('|');
-
-    return selectedKey === correctKey ? 'You got it!' : 'Try again';
-  }
-
-  function triggerSuccess() {
-    if (!isTaskDone) {
-      window.dispatchEvent(
-        new CustomEvent('LMS_TASK_COMPLETED', {
-          detail: { taskId: task?.id || task?.taskId },
-        })
-      );
-    }
-  }
-
   async function checkAnswer() {
-    if (!selected.length) {
-      setStatus('Please choose an answer before checking.');
-      return;
-    }
-
+    if (checking) return;
+    if (!selected.length) { setStatus('Please choose an answer before checking.'); return; }
     setChecking(true);
     setStatus('Checking...');
-
-    const hasLocalKey = Array.isArray(data.correctChoices) && data.correctChoices.length > 0;
-    let isLocallyCorrect = null;
-
-    if (hasLocalKey) {
-      const selectedKey = [...selected].sort().join('|');
-      const correctKey = getCorrectKeys(data.correctChoices, data.options).sort().join('|');
-      isLocallyCorrect = selectedKey === correctKey;
-
-      if (!isLocallyCorrect) {
-        setStatus('Try again');
-        setChecking(false);
-        return;
-      }
-    }
-
     try {
-      let payload = null;
-      try {
-        payload = await submitMcqAttempt({
-          pageInstance,
-          task,
-          selected,
-          options: data.options,
-        });
-      } catch (submitErr) {
-        console.warn('[MCQ_BACKEND_SUBMIT_WARN]', submitErr);
-      }
-
-      const result = payload?.result || payload?.attempt?.result || {};
-
-      if (result.isCorrect === true || payload?.attempt?.isCorrect === true || isLocallyCorrect === true) {
+      const payload = await submitMcqAttempt({pageInstance,task,selected,options:data.options});
+      const result = payload?.result;
+      if (result?.isCorrect === true) {
+        if (!payload?.attempt?.id || payload?.progress?.is_completed !== true || payload.progress.task_id !== taskId) {
+          setStatus('Could not save progress. Please try again.');
+          return;
+        }
         setStatus('You got it!');
-        import('../utils/lmsSounds.js')
-          .then(({ playLmsSound, LMS_SOUND_TYPES }) => {
-            playLmsSound(LMS_SOUND_TYPES.COMPLETE_ACTIVITY);
-          })
-          .catch(() => {});
-        triggerSuccess();
-        return;
-      }
-
-      if (result.isCorrect === false || payload?.attempt?.isCorrect === false) {
+        if (!isTaskDone) onTaskCompleted?.({taskId,serverConfirmed:true});
+      } else if (result?.isCorrect === false) {
         setStatus('Try again');
-        return;
-      }
-
-      if (result.feedback || payload?.attempt?.feedback) {
-        setStatus(result.feedback || payload.attempt.feedback);
-        return;
-      }
-
-      setStatus('Answer saved.');
-    } catch (error) {
-      console.error('[MCQ_SUBMIT_ERROR]', error);
-      if (isLocallyCorrect === true) {
-        setStatus('You got it!');
-        triggerSuccess();
+      } else if (result?.status === 'missing_answer_key') {
+        setStatus('Answer key is unavailable. Please contact your teacher.');
       } else {
-        setStatus('Answer was not saved on the backend. Please try again.');
+        setStatus('Could not verify the answer. Please try again.');
       }
+    } catch (error) {
+      console.warn('[MCQ_SUBMIT_ERROR]',error.message);
+      setStatus('Could not check or save the answer. Please try again.');
     } finally {
       setChecking(false);
     }
@@ -864,7 +804,7 @@ export default function McqCheckboxTask({
               <button
                 key={choiceKey}
                 type="button"
-                className={`choice-item ${isSelected ? 'selected' : ''} ${hasVisualChoices ? 'mcq-visual-choice' : ''} ${hasImage ? 'has-image' : 'text-only'}`}
+                className={`choice-item ${isSelected ? 'selected' : ''} ${isSelected && status === 'You got it!' ? 'graded-correct' : isSelected && status === 'Try again' ? 'graded-incorrect' : ''} ${hasVisualChoices ? 'mcq-visual-choice' : ''} ${hasImage ? 'has-image' : 'text-only'}`}
                 onClick={() => toggleChoice(choiceKey)}
                 disabled={checking}
               >
