@@ -267,7 +267,6 @@ export default function StudentHomeDashboard({
 
         if (!cancelled) {
           setPagesByLesson(Object.fromEntries(lessonEntries));
-          setLoading(false);
         }
 
         // Phase 2: Compute active task counts and attach taskIds from manifests
@@ -300,7 +299,7 @@ export default function StudentHomeDashboard({
           })
         );
 
-        if (!cancelled) setPagesByLesson(Object.fromEntries(results));
+        if (!cancelled) { setPagesByLesson(Object.fromEntries(results)); setLoading(false); }
       })
       .catch((error) => console.error('GD dashboard course load failed:', error))
       .finally(() => !cancelled && setLoading(false));
@@ -370,21 +369,26 @@ export default function StudentHomeDashboard({
     async function loadActivityProgress() {
       let rows = [];
       try {
-        let res = await fetch(
-          `${supabaseUrl}/rest/v1/activity_progress?or=(user_id.ilike.${encodeURIComponent(studentEmail)},session_id.ilike.user:${encodeURIComponent(studentEmail)})&select=course_id,lesson_id,page_id,task_id,status,is_completed`,
-          { headers }
-        ).catch(() => null);
-
-        if (!res || !res.ok) {
-          res = await fetch(
-            `${supabaseUrl}/rest/v1/activity_progress?user_id=eq.${encodeURIComponent(studentEmail)}&select=course_id,lesson_id,page_id,task_id,status,is_completed`,
-            { headers }
-          ).catch(() => null);
+        // PostgREST can cap a response at 1,000 rows. Load only this
+        // course and paginate deterministically instead of relying on lesson visits.
+        const base = `${supabaseUrl}/rest/v1/activity_progress?`;
+        const fields = '&course_id=in.(CK,CK2)&select=course_id,lesson_id,page_id,task_id,status,is_completed&order=course_id,lesson_id,page_id,task_id,session_id';
+        const identity = `or=(user_id.ilike.${encodeURIComponent(studentEmail)},session_id.ilike.user:${encodeURIComponent(studentEmail)})`;
+        const fallback = `user_id=eq.${encodeURIComponent(studentEmail)}`;
+        async function readAll(filter) {
+          const all = [];
+          const size = 100;
+          for (let offset = 0; ; offset += size) {
+            const res = await fetch(base + filter + fields + `&limit=${size}&offset=${offset}`, { headers, cache: 'no-store' });
+            if (!res.ok) throw new Error(`Progress HTTP ${res.status}`);
+            const batch = await res.json();
+            if (!Array.isArray(batch)) throw new Error('Invalid progress response');
+            all.push(...batch);
+            if (batch.length < size) return all;
+          }
         }
-
-        if (res && res.ok) {
-          rows = await res.json();
-        }
+        try { rows = await readAll(identity); }
+        catch { rows = await readAll(fallback); }
       } catch (err) {
         console.warn('Dashboard activity_progress load failed:', err);
       }
