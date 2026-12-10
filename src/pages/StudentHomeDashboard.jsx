@@ -1,3 +1,4 @@
+import { ckScheduleAccess } from '../lib/ckScheduleAccess.js';
 import { useEffect, useMemo, useState } from 'react';
 import { getDisplayedTaskIds, getDisplayedPageProgress, resolveActivityMapUrl } from '../lib/taskExtractors';
 import customNames from '../config/mapping.json';
@@ -139,7 +140,7 @@ export default function StudentHomeDashboard({
   const normalizedCourseId = String(courseIdProp || initialCourseId || 'CK').trim().toUpperCase();
   const [course, setCourse] = useState(null);
   const [pagesByLesson, setPagesByLesson] = useState({});
-  const [highestUnlocked, setHighestUnlocked] = useState(10);
+  const [unlockRows, setUnlockRows] = useState([]);
   const [selectedModuleIndex, setSelectedModuleIndex] = useState(0);
   const [selectedLessonIndex, setSelectedLessonIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -333,22 +334,14 @@ export default function StudentHomeDashboard({
     const headers = getHeaders(supabaseKey, creds.accessToken);
 
     fetch(
-      `${supabaseUrl}/rest/v1/student_lesson_schedules?student_email=ilike.${encodeURIComponent(studentEmail)}&lms_course_id=eq.${encodeURIComponent(LMS_SCHEDULE_COURSE_CODE)}&select=topic_id`,
+      `${supabaseUrl}/rest/v1/student_lesson_schedules?student_email=ilike.${encodeURIComponent(studentEmail)}&lms_course_id=in.(CK,CK2)&select=topic_id,lms_course_id`,
       { headers }
     )
       .then((response) => (response.ok ? response.json() : []))
       .then((rows) => {
-        let max = 10;
-        (Array.isArray(rows) ? rows : []).forEach((row) => {
-          const value = Number(row.topic_id);
-          if (Number.isInteger(value) && value > 0) {
-            const lessonNum = value < 9 ? (value + 8) : value;
-            max = Math.max(max, lessonNum);
-          }
-        });
-        setHighestUnlocked(max);
+        setUnlockRows(Array.isArray(rows) ? rows : []);
       })
-      .catch(() => setHighestUnlocked(10));
+      .catch(() => setUnlockRows([]));
 
     fetch(
       `${supabaseUrl}/rest/v1/user_profiles?email=ilike.${encodeURIComponent(studentEmail)}&select=name,gender`,
@@ -464,7 +457,7 @@ export default function StudentHomeDashboard({
       .map(([moduleNo, moduleLessons]) => {
         const lessons = moduleLessons.map((lesson) => {
           const id = lesson.id || lesson.lessonId;
-          const isLocked = lesson.globalNumber > highestUnlocked;
+          const isLocked = !ckScheduleAccess(unlockRows, lesson.globalNumber, 10);
           const pages = (pagesByLesson[id] || []).map((page) => ({
             ...page,
             isLocked,
@@ -507,7 +500,7 @@ export default function StudentHomeDashboard({
           taskCount,
         };
       });
-  }, [lessonSequence, pagesByLesson, highestUnlocked]);
+  }, [lessonSequence, pagesByLesson, unlockRows]);
 
   useEffect(() => {
     if (!lessonsData.length) return;
