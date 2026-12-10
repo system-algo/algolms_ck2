@@ -597,7 +597,7 @@ export default function MatchingConnectTask({
     : result === 'correct'
       ? 'Correct!'
       : result === 'wrong'
-        ? 'Incorrect. Some connections do not match the official answer key. Try again.'
+        ? 'Incorrect. Try again.'
         : result === 'incomplete'
           ? 'Please connect all items before checking.'
           : result === 'missing-answer-key'
