@@ -93,7 +93,13 @@
             "y": 105,
             "w": 150,
             "h": 165,
-            "answer": "1"
+            "answer": "1",
+            "placementRect": {
+              "x": 234,
+              "y": 190,
+              "w": 23,
+              "h": 23
+            }
           }
         ],
         "draggables": [
