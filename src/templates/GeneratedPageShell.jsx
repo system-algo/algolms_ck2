@@ -268,9 +268,8 @@ export default function GeneratedPageShell({
     [effectiveCourseId, effectiveLessonId, effectivePageId],
   );
 
-  const [completedTaskIds, setCompletedTaskIds] = useState(() =>
-    loadCompletedTaskIds(completedTasksStorageKey, [legacyTasksStorageKey])
-  );
+  const [completedTaskIds, setCompletedTaskIds] = useState([]);
+  const progressRevisionRef = useRef(0);
   const completedTaskIdsRef = useRef(completedTaskIds);
   completedTaskIdsRef.current = completedTaskIds;
 
@@ -314,59 +313,39 @@ export default function GeneratedPageShell({
   }, [taskIndex, courseId, lessonId, pageId]);
 
   useEffect(() => {
-    const ids = loadCompletedTaskIds(completedTasksStorageKey, [legacyTasksStorageKey]);
-    setCompletedTaskIds(ids);
-    completedTaskIdsRef.current = ids;
-
-    const supabaseUrl =
-      sessionStorage.getItem('lms_supabase_url') ||
-      localStorage.getItem('lms_supabase_url');
-    const supabaseKey =
-      sessionStorage.getItem('lms_supabase_key') ||
-      localStorage.getItem('lms_supabase_key');
-
-    if (supabaseUrl && supabaseKey && studentEmail && effectivePageId) {
-      const url = `${supabaseUrl}/rest/v1/activity_progress?user_id=eq.${encodeURIComponent(studentEmail)}&page_id=eq.${encodeURIComponent(effectivePageId)}&select=task_id,status,is_completed`;
-      const accessToken =
-        sessionStorage.getItem('lms_access_token') ||
-        localStorage.getItem('lms_access_token');
-      const headers = {
-        apikey: supabaseKey,
-      };
-      if (accessToken && accessToken.split('.').length === 3) {
-        headers.Authorization = `Bearer ${accessToken}`;
-      }
-
-      fetch(url, { headers })
-        .then((res) => (res.ok ? res.json() : []))
-        .then((data) => {
-          if (Array.isArray(data)) {
-            const dbCompletedIds = data
-              .filter(
-                (r) =>
-                  r.is_completed === true ||
-                  String(r.is_completed) === 'true' ||
-                  r.status === 'completed' ||
-                  r.status === 'correct' ||
-                  r.status === 'passed',
-              )
-              .map((r) => String(r.task_id))
-              .filter(Boolean);
-
-            setCompletedTaskIds((prev) => {
-              const currentJustCompleted = justCompletedTaskIdRef.current ? [justCompletedTaskIdRef.current] : [];
-              const finalIds = Array.from(new Set([...prev, ...dbCompletedIds, ...currentJustCompleted]));
-              try {
-                localStorage.setItem(completedTasksStorageKey, JSON.stringify(finalIds));
-                localStorage.setItem(legacyTasksStorageKey, JSON.stringify(finalIds));
-              } catch (e) {}
-              completedTaskIdsRef.current = finalIds;
-              return finalIds;
-            });
-          }
-        })
-        .catch((err) => console.warn('[GeneratedPageShell] Failed to load Supabase page progress:', err));
+    let cancelled = false;
+    let requestNumber = 0;
+    completedTaskIdsRef.current = [];
+    setCompletedTaskIds([]);
+    try { localStorage.removeItem(legacyTasksStorageKey); localStorage.removeItem(completedTasksStorageKey); } catch {}
+    const read = key => sessionStorage.getItem(key) || localStorage.getItem(key) || '';
+    async function refreshProgress() {
+      const number = ++requestNumber;
+      const revision = progressRevisionRef.current;
+      try {
+        const supabaseUrl = read('lms_supabase_url');
+        const supabaseKey = read('lms_supabase_key');
+        const accessToken = read('lms_access_token');
+        if (!supabaseUrl || !supabaseKey || !studentEmail || !effectivePageId || !accessToken) return;
+        const params = new URLSearchParams({user_id:'eq.'+studentEmail,page_id:'eq.'+effectivePageId,course_id:'in.(CK,CK2)',select:'task_id,status,is_completed'});
+        const res = await fetch(supabaseUrl+'/rest/v1/activity_progress?'+params,{headers:{apikey:supabaseKey,Authorization:'Bearer '+accessToken},cache:'no-store'});
+        if (!res.ok) throw new Error('Progress HTTP '+res.status);
+        const rows = await res.json();
+        if (!Array.isArray(rows)) throw new Error('Invalid progress response');
+        if (cancelled || number !== requestNumber || revision !== progressRevisionRef.current) return;
+        const ids = [...new Set(rows.filter(r=>r.is_completed === true).map(r=>String(r.task_id)).filter(Boolean))];
+        completedTaskIdsRef.current = ids;
+        setCompletedTaskIds(ids);
+        setJustCompletedTaskId('');
+        setProgressJustIncreased(false);
+        try { localStorage.setItem(completedTasksStorageKey,JSON.stringify(ids)); } catch {}
+      } catch (err) { console.warn('[GeneratedPageShell] Progress refresh failed:',err.message); }
     }
+    const onVisible = () => { if (document.visibilityState === 'visible') refreshProgress(); };
+    refreshProgress();
+    window.addEventListener('focus',refreshProgress);
+    document.addEventListener('visibilitychange',onVisible);
+    return () => { cancelled = true; window.removeEventListener('focus',refreshProgress); document.removeEventListener('visibilitychange',onVisible); };
   }, [completedTasksStorageKey, legacyTasksStorageKey, effectiveCourseId, effectiveLessonId, effectivePageId, studentEmail]);
 
   useEffect(() => {
@@ -552,6 +531,7 @@ export default function GeneratedPageShell({
     if (!wasAlreadyCompleted) {
       // Claim completion synchronously: fetch tracking, DOM events and callbacks
       // may all report the same successful submission before React re-renders.
+      progressRevisionRef.current += 1;
       completedTaskIdsRef.current = [...completedTaskIdsRef.current, completedId];
       setJustCompletedTaskId(completedId);
       setProgressJustIncreased(true);
@@ -569,7 +549,7 @@ export default function GeneratedPageShell({
         const nextIds = [...currentIds, completedId];
         try {
           localStorage.setItem(completedTasksStorageKey, JSON.stringify(nextIds));
-          localStorage.setItem(legacyTasksStorageKey, JSON.stringify(nextIds));
+          localStorage.removeItem(legacyTasksStorageKey);
           window.dispatchEvent(new StorageEvent('storage', { key: completedTasksStorageKey }));
         } catch (e) {}
         completedTaskIdsRef.current = nextIds;
