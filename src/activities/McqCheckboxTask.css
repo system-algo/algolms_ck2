@@ -189,3 +189,11 @@
     height: 70px !important;
   }
 }
+
+/* Selected is not graded. Use purple until the server confirms a result. */
+.mcq-card .choice-item.selected {border-color:#8051e6!important;box-shadow:0 0 0 1.5px #8051e6!important;}
+.mcq-card .choice-item.selected :is(.radio-ui,.checkbox-ui){background:#8051e6!important;border-color:#8051e6!important;}
+.mcq-card .choice-item.selected.graded-correct{border-color:#22c55e!important;box-shadow:0 0 0 1.5px #22c55e!important;}
+.mcq-card .choice-item.selected.graded-correct :is(.radio-ui,.checkbox-ui){background:#22c55e!important;border-color:#22c55e!important;}
+.mcq-card .choice-item.selected.graded-incorrect{border-color:#ef4444!important;box-shadow:0 0 0 1.5px #ef4444!important;}
+.mcq-card .choice-item.selected.graded-incorrect :is(.radio-ui,.checkbox-ui){background:#ef4444!important;border-color:#ef4444!important;}
