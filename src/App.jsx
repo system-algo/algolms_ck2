@@ -1,3 +1,4 @@
+import { ckScheduleAccess } from './lib/ckScheduleAccess.js';
 import { getMainPlatformUrl } from './lib/authConfig';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TabletKingdomPage from './pages/TabletKingdomPage.jsx';
@@ -11,7 +12,7 @@ installTabIsolatedLmsStorage();
 
 const DEFAULT_COURSE_ID = 'CK';
 // The CK2 LMS serves lesson assets under /courses/CK, but schedules are recorded as CK2.
-const LMS_SCHEDULE_COURSE_CODE = 'CK2';
+
 
 // Synchronously persist session query parameters on first load (e.g. incognito window or direct URL redirect)
 (function initSessionFromUrl() {
@@ -1026,10 +1027,7 @@ export default function App() {
           `?student_email=eq.${encodeURIComponent(
             normalizedEmail,
           )}` +
-          `&lms_course_id=eq.${encodeURIComponent(
-            LMS_SCHEDULE_COURSE_CODE,
-          )}` +
-          '&select=topic_id';
+          '&lms_course_id=in.(CK,CK2)&select=topic_id,lms_course_id';
 
         const response = await fetch(
           unlockUrl,
@@ -1059,31 +1057,7 @@ export default function App() {
 
         const rows = await response.json();
 
-        let highestUnlockedLesson = 2;
-
-        if (Array.isArray(rows)) {
-          rows.forEach((row) => {
-            const unlockedLesson = Number(
-              row.topic_id,
-            );
-
-            if (
-              Number.isInteger(
-                unlockedLesson,
-              ) &&
-              unlockedLesson >
-              highestUnlockedLesson
-            ) {
-              highestUnlockedLesson =
-                unlockedLesson;
-            }
-          });
-        }
-
-        if (
-          lessonNumber <=
-          highestUnlockedLesson
-        ) {
+        if (ckScheduleAccess(rows, lessonNumber)) {
           lastBlockedRouteRef.current = '';
 
           setPageAccessStatus('allowed');
