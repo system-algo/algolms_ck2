@@ -171,45 +171,8 @@ export default function StudentHomeDashboard({
     return String(studentEmail || '').trim().toLowerCase();
   }, [studentEmail]);
 
-  // Merge backend dbProgress with frontend localStorage completions (v2: strictly scoped to current user)
-  const mergedProgress = useMemo(() => {
-    void localStorageVersion;
-    const records = [...(dbProgress || [])];
-    if (!normalizedEmail) return records;
-    // CHỈ ĐỌC key v2 của chính tài khoản đang đăng nhập
-    const userPrefix = `lms-completed-tasks:v2:${normalizedEmail}:`;
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key || !key.startsWith(userPrefix)) continue;
-        const parts = key.replace(userPrefix, '').split(':');
-        if (parts.length >= 3) {
-          const course_id = parts[0];
-          const lesson_id = parts[1];
-          const page_id = parts[2];
-          const raw = localStorage.getItem(key);
-          if (raw) {
-            const taskIds = JSON.parse(raw);
-            if (Array.isArray(taskIds)) {
-              taskIds.forEach((task_id) => {
-                records.push({
-                  course_id,
-                  lesson_id,
-                  page_id,
-                  task_id,
-                  status: 'completed',
-                  is_completed: true,
-                });
-              });
-            }
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('Failed to merge local progress', e);
-    }
-    return records;
-  }, [dbProgress, localStorageVersion, normalizedEmail]);
+  // Server is authoritative: local completion cache must not resurrect an admin reset.
+  const mergedProgress = dbProgress || [];
 
   const fallbackName = studentEmail
     ? studentEmail
@@ -384,38 +347,30 @@ export default function StudentHomeDashboard({
         catch { rows = await readAll(fallback); }
       } catch (err) {
         console.warn('Dashboard activity_progress load failed:', err);
+        return;
       }
 
       const validRows = Array.isArray(rows) ? rows : [];
       setDbProgress(validRows);
 
-      // Bước 2.3: Chỉ ghi duy nhất vào key v2 của tài khoản hiện tại, không ghi đè vào các key dùng chung
+      // Replace the current student's CK cache only after a successful read.
       if (normalizedEmail) {
-        validRows.forEach((row) => {
-          if (isCompletedRow(row)) {
-            const cId = String(row.course_id || normalizedCourseId || 'CK').trim();
-            const lId = String(row.lesson_id || '').trim();
-            const pId = String(row.page_id || '').trim();
-            const tId = String(row.task_id || '').trim();
-            if (pId && tId && cId && lId) {
-              const userLmsKey = `lms-completed-tasks:v2:${normalizedEmail}:${cId}:${lId}:${pId}`;
-              try {
-                const existing = JSON.parse(localStorage.getItem(userLmsKey) || '[]');
-                const existingSet = new Set(Array.isArray(existing) ? existing : []);
-                if (!existingSet.has(tId)) {
-                  existingSet.add(tId);
-                  localStorage.setItem(userLmsKey, JSON.stringify(Array.from(existingSet)));
-                }
-              } catch (e) {}
-            }
+        const prefix = 'lms-completed-tasks:v2:' + normalizedEmail + ':';
+        try {
+          for (const key of Object.keys(localStorage)) {
+            if (key.startsWith(prefix+'CK:') || key.startsWith(prefix+'CK2:')) localStorage.removeItem(key);
           }
-        });
+        } catch {}
       }
       // Bump localStorageVersion so isPageCompleted re-evaluates after sync
       setLocalStorageVersion((v) => v + 1);
     }
 
     loadActivityProgress();
+    const onVisible = () => { if (document.visibilityState === 'visible') loadActivityProgress(); };
+    window.addEventListener('focus',loadActivityProgress);
+    document.addEventListener('visibilitychange',onVisible);
+    return () => { window.removeEventListener('focus',loadActivityProgress); document.removeEventListener('visibilitychange',onVisible); };
   }, [studentEmail, normalizedEmail, supabaseUrl, supabaseKey, normalizedCourseId, creds]);
 
   const lessonSequence = useMemo(() => {
