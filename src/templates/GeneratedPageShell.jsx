@@ -544,7 +544,7 @@ export default function GeneratedPageShell({
   const taskRef = useRef(task);
   taskRef.current = task;
 
-  function markTaskAsCompleted(taskId) {
+  function markTaskAsCompleted(taskId, serverConfirmed = false) {
     const completedId = String(taskId || '').trim();
     if (!completedId) return;
 
@@ -557,7 +557,7 @@ export default function GeneratedPageShell({
       setProgressJustIncreased(true);
       setProgressCelebrationKey((prev) => prev + 1);
 
-      saveTaskCompletionToSupabase({
+      if (!serverConfirmed) saveTaskCompletionToSupabase({
         courseId: effectiveCourseId,
         lessonId: effectiveLessonId,
         pageId: effectivePageId,
@@ -600,7 +600,7 @@ export default function GeneratedPageShell({
       `task-${currentTaskIndex + 1}`
     ).trim();
 
-    markTaskAsCompleted(completedId);
+    markTaskAsCompleted(completedId, completionOrEvent?.serverConfirmed === true);
   }
 
   // Intercept fetch to detect successful activity attempts (matching PTSY1)
@@ -640,7 +640,9 @@ export default function GeneratedPageShell({
               '',
             ).trim();
 
-            if (submittedTaskId) {
+            // MCQ completion is handled by its component after it validates the
+            // persisted progress response and the current student's session.
+            if (submittedTaskId && payload?.activityType !== 'mcq-checkbox') {
               markTaskAsCompleted(submittedTaskId);
             }
           }
