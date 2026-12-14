@@ -27,42 +27,43 @@ export function getAllConfiguredPlatformUrls() {
  * 4. Falls back to the first URL configured in VITE_MAIN_LOGIN_URL or root "/"
  */
 export function getMainPlatformUrl() {
-  if (typeof window !== 'undefined') {
-    const { hostname, protocol } = window.location;
-
-    // Local development
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return 'http://localhost:5174';
-    }
-
-    const configuredUrls = getAllConfiguredPlatformUrls();
-
-    // 1. Look for a configured URL matching the current root domain
-    for (const urlStr of configuredUrls) {
+  // Redirect destinations must come exclusively from Render/Vite configuration.
+  const configured = [...new Set(String(import.meta.env?.VITE_MAIN_LOGIN_URL || '')
+    .split(/[,;\s]+/).map(value => {
       try {
-        const parsed = new URL(urlStr);
-        const currentParent = hostname.replace(/^[^.]+\./, '');
-        if (hostname.endsWith(parsed.hostname) || parsed.hostname.endsWith(currentParent)) {
-          return urlStr;
-        }
-      } catch {}
-    }
-
-    // 2. Dynamic derivation: strip the course subdomain prefix (e.g. ptsy1.learn.xxx -> https://learn.xxx)
-    const parts = hostname.split('.');
-    if (parts.length >= 3) {
-      const parentHost = parts.slice(1).join('.');
-      return `${protocol}//${parentHost}`;
-    }
-
-    // 3. Fallback to the first configured URL
-    if (configuredUrls.length > 0) {
-      return configuredUrls[0];
-    }
+        const url = new URL(value);
+        if (url.username || url.password) return '';
+        if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) return '';
+        return url.origin;
+      } catch { return ''; }
+    }).filter(Boolean))];
+  if (!configured.length) throw new Error('Configure VITE_MAIN_LOGIN_URL with a valid LMS portal URL.');
+  if (configured.length === 1 || typeof window === 'undefined') return configured[0];
+  const match = value => {
+    try { const origin = new URL(value).origin; return configured.includes(origin) ? origin : ''; }
+    catch { return ''; }
+  };
+  const candidates = [];
+  try {
+    const params = new URLSearchParams(window.location.search);
+    candidates.push(params.get('platformOrigin'), params.get('portal'));
+  } catch {}
+  for (const name of ['sessionStorage', 'localStorage']) {
+    try {
+      const storage = window[name];
+      for (const key of ['lms_platform_origin','algo_lms_platform_origin','lms_main_portal_url']) candidates.push(storage.getItem(key));
+    } catch {}
   }
-
-  const configuredUrls = getAllConfiguredPlatformUrls();
-  return configuredUrls[0] || '/';
+  try { candidates.push(document.referrer); } catch {}
+  for (const candidate of candidates) {
+    const origin = match(candidate);
+    if (origin) return origin;
+  }
+  const hostname = window.location.hostname.toLowerCase();
+  return configured.find(origin => {
+    const host = new URL(origin).hostname.toLowerCase();
+    return hostname === host || hostname.endsWith('.' + host);
+  }) || configured[0];
 }
 
 /**
