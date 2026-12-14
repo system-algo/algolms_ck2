@@ -1,3 +1,4 @@
+import { getMainPlatformSignOutUrl } from '../lib/authConfig.js';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import TeacherCoursePreview from '../components/TeacherCoursePreview.jsx';
 import customNames from '../config/mapping.json';
@@ -167,32 +168,13 @@ export default function TeacherDashboard({
   const isDbMode = !!(supabaseUrl && supabaseKey);
 
   const handleLogout = () => {
+    const targetUrl = getMainPlatformSignOutUrl();
     localStorage.clear();
-    let platformOrigin = '';
-    if (document.referrer) {
-      try {
-        const refUrl = new URL(document.referrer);
-        if (refUrl.origin) platformOrigin = refUrl.origin;
-      } catch (e) {
-        // ignore
-      }
-    }
-    if (!platformOrigin || platformOrigin.includes(window.location.hostname)) {
-      const hostname = window.location.hostname;
-      if (hostname === 'localhost' || hostname === '127.0.0.1') {
-        platformOrigin = 'http://localhost:5174';
-      } else {
-        platformOrigin = 'https://learn.algo.edu.vn';
-      }
-    }
-    const targetUrl = `${platformOrigin}/auth/sign-out`;
+    try { sessionStorage.clear(); } catch {}
     try {
-      if (window.self !== window.top) {
-        window.top.location.href = targetUrl;
-      } else {
-        window.location.href = targetUrl;
-      }
-    } catch (e) {
+      if (window.self !== window.top) window.top.location.href = targetUrl;
+      else window.location.href = targetUrl;
+    } catch {
       window.location.href = targetUrl;
     }
   };
