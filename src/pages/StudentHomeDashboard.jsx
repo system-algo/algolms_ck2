@@ -1,3 +1,4 @@
+import { getMainPlatformSignOutUrl } from '../lib/authConfig.js';
 import { ckScheduleAccess } from '../lib/ckScheduleAccess.js';
 import { useEffect, useMemo, useState } from 'react';
 import { getDisplayedTaskIds, getDisplayedPageProgress, resolveActivityMapUrl } from '../lib/taskExtractors';
@@ -567,14 +568,9 @@ export default function StudentHomeDashboard({
   };
 
   const handleLogout = () => {
+    const targetUrl = getMainPlatformSignOutUrl();
     localStorage.clear();
-    const hostname = window.location.hostname;
-    const platformOrigin =
-      hostname === 'localhost' || hostname === '127.0.0.1'
-        ? 'http://localhost:5174'
-        : 'https://learn.algo.edu.vn';
-    const targetUrl = `${platformOrigin}/auth/sign-out`;
-
+    try { sessionStorage.clear(); } catch {}
     try {
       if (window.self !== window.top) window.top.location.href = targetUrl;
       else window.location.href = targetUrl;
